@@ -2,7 +2,24 @@
 <html lang="fr">
   <head>
     <meta charset="UTF-8" />
-    <script src="./theme-init.js"></script>
+    <!-- Applique le thème avant le premier rendu ; le hash CSP est dans vercel.json. -->
+    <script>
+      (function () {
+        try {
+          var raw = localStorage.getItem("anglais-pro-settings");
+          var saved = raw ? JSON.parse(raw).state || {} : {};
+          var theme = saved.theme || "system";
+          var isLanding = !location.hash || location.hash === "#" || location.hash === "#/";
+          var dark =
+            !isLanding &&
+            (theme === "dark" ||
+              (theme !== "light" && window.matchMedia("(prefers-color-scheme: dark)").matches));
+          document.documentElement.dataset.theme = dark ? "dark" : "light";
+        } catch (error) {
+          document.documentElement.dataset.theme = "light";
+        }
+      })();
+    </script>
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, interactive-widget=resizes-content" />
     <meta name="theme-color" content="#7c2dff" />
     <meta name="color-scheme" content="light dark" />

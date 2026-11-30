@@ -14,6 +14,7 @@ import {
   MonitorCog,
   Palette,
   Play,
+  LayoutGrid,
   RotateCcw,
   SlidersHorizontal,
   Target,
@@ -24,6 +25,7 @@ import {
 } from "@/lib/icons";
 import { useAuth } from "@/auth/AuthProvider";
 import { PageHeader } from "@/components/PageHeader";
+import { InstallCard } from "@/components/InstallCard";
 import { Modal } from "@/components/Modal";
 import { Toggle } from "@/components/Toggle";
 import { Button } from "@/components/Button";
@@ -440,6 +442,14 @@ export function SettingsPage() {
             </div>
           </div>
         )}
+      </Section>
+
+      <Section
+        icon={LayoutGrid}
+        title="Application"
+        description="Installe ANGLO CLUB pour l'ouvrir en un geste, même hors ligne."
+      >
+        <InstallCard />
       </Section>
 
       <Section

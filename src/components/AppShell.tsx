@@ -1,4 +1,11 @@
-import { useEffect, useRef, useState, type CSSProperties, type PointerEvent } from "react";
+import {
+  useEffect,
+  useRef,
+  useState,
+  type CSSProperties,
+  type PointerEvent,
+  type RefObject,
+} from "react";
 import { Link, NavLink, Outlet, useLocation } from "react-router-dom";
 import {
   BarChart3,
@@ -108,7 +115,12 @@ function useIsDesktop() {
 function ScrollToTop() {
   const { pathname } = useLocation();
   useEffect(() => {
-    window.scrollTo({ top: 0, behavior: "instant" as ScrollBehavior });
+    // Laisse la première peinture se faire : `scrollTo` au montage forçait un
+    // reflow de ~65 ms pour mesurer le document avant de l'afficher.
+    const timer = window.setTimeout(() => {
+      window.scrollTo({ top: 0, behavior: "instant" as ScrollBehavior });
+    }, 0);
+    return () => window.clearTimeout(timer);
   }, [pathname]);
   return null;
 }
@@ -178,9 +190,12 @@ function useHorizontalLock() {
     document.addEventListener("gesturestart", blockGesture, { passive: false });
     document.addEventListener("gesturechange", blockGesture, { passive: false });
 
-    reset();
+    // Après le premier rendu : lire scrollX au montage forcerait un reflow
+    // avant même que la page ne soit peinte.
+    const frame = window.requestAnimationFrame(reset);
 
     return () => {
+      window.cancelAnimationFrame(frame);
       window.removeEventListener("scroll", reset);
       document.removeEventListener("touchstart", onTouchStart);
       document.removeEventListener("touchmove", onTouchMove);
@@ -328,11 +343,13 @@ function Sidebar({
   onToggle,
   open,
   onClose,
+  closeButtonRef,
 }: {
   collapsed: boolean;
   onToggle: () => void;
   open: boolean;
   onClose: () => void;
+  closeButtonRef: RefObject<HTMLButtonElement | null>;
 }) {
   const { user } = useAuth();
   const isDesktop = useIsDesktop();
@@ -394,6 +411,7 @@ function Sidebar({
           </button>
         ) : (
           <button
+            ref={closeButtonRef}
             type="button"
             onClick={onClose}
             aria-label="Fermer le menu"
@@ -500,9 +518,13 @@ function useScrolled(threshold = 8) {
 
   useEffect(() => {
     const onScroll = () => setScrolled(window.scrollY > threshold);
-    onScroll();
+    // Mesure après le premier rendu pour ne pas forcer la mise en page.
+    const timer = window.setTimeout(onScroll, 0);
     window.addEventListener("scroll", onScroll, { passive: true });
-    return () => window.removeEventListener("scroll", onScroll);
+    return () => {
+      window.clearTimeout(timer);
+      window.removeEventListener("scroll", onScroll);
+    };
   }, [threshold]);
 
   return scrolled;
@@ -615,7 +637,15 @@ function OfflineBanner() {
   );
 }
 
-function MobileHeader({ onOpenMenu }: { onOpenMenu: () => void }) {
+function MobileHeader({
+  onOpenMenu,
+  open,
+  menuButtonRef,
+}: {
+  onOpenMenu: () => void;
+  open: boolean;
+  menuButtonRef: RefObject<HTMLButtonElement | null>;
+}) {
   const xp = useProgressStore((state) => state.xp);
   const streak = useProgressStore((state) => state.streak);
 
@@ -629,11 +659,13 @@ function MobileHeader({ onOpenMenu }: { onOpenMenu: () => void }) {
       >
         <div className="flex h-12 items-center gap-2">
           <button
+            ref={menuButtonRef}
             type="button"
             onClick={onOpenMenu}
             aria-label="Ouvrir le menu"
             title="Ouvrir le menu"
             aria-controls="app-sidebar"
+            aria-expanded={open}
             className="menu-trigger grid h-11 w-11 shrink-0 place-items-center rounded-full bg-white text-brand-700 ring-1 ring-white/60"
           >
             <span className="menu-bars" aria-hidden="true">
@@ -833,6 +865,8 @@ export function AppShell() {
   const isDesktop = useIsDesktop();
   useHorizontalLock();
   const [mobileOpen, setMobileOpen] = useState(false);
+  const menuButtonRef = useRef<HTMLButtonElement | null>(null);
+  const closeButtonRef = useRef<HTMLButtonElement | null>(null);
   const [collapsed, setCollapsed] = useState<boolean>(() => {
     if (typeof window === "undefined") return false;
     return window.localStorage.getItem(SIDEBAR_KEY) === "collapsed";
@@ -852,21 +886,53 @@ export function AppShell() {
     if (isDesktop) setMobileOpen(false);
   }, [isDesktop]);
 
-  // Verrouille le défilement du fond et gère la touche Échap quand le tiroir est ouvert.
+  // Verrouille le fond, déplace le focus dans le tiroir et le garde dedans.
   useEffect(() => {
     if (!mobileOpen || isDesktop) return;
 
     const previousOverflow = document.body.style.overflow;
     document.body.style.overflow = "hidden";
+    const previousFocus =
+      document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    const sidebar = document.getElementById("app-sidebar");
+    const focusables = sidebar
+      ? Array.from(
+          sidebar.querySelectorAll<HTMLElement>(
+            'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])',
+          ),
+        )
+      : [];
+    const first = focusables[0];
+    const last = focusables[focusables.length - 1];
+    const focusTimer = window.requestAnimationFrame(() => closeButtonRef.current?.focus());
 
     const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === "Escape") setMobileOpen(false);
+      if (event.key === "Escape") {
+        event.preventDefault();
+        setMobileOpen(false);
+        return;
+      }
+      if (event.key !== "Tab" || !focusables.length) return;
+      const active = document.activeElement;
+      if (event.shiftKey) {
+        if (active === first || !sidebar?.contains(active)) {
+          event.preventDefault();
+          last.focus();
+        }
+      } else if (active === last || !sidebar?.contains(active)) {
+        event.preventDefault();
+        first.focus();
+      }
     };
     window.addEventListener("keydown", onKeyDown);
 
     return () => {
+      window.cancelAnimationFrame(focusTimer);
       document.body.style.overflow = previousOverflow;
       window.removeEventListener("keydown", onKeyDown);
+      const target =
+        previousFocus && previousFocus.isConnected ? previousFocus : menuButtonRef.current;
+      target?.focus();
     };
   }, [mobileOpen, isDesktop]);
 
@@ -904,8 +970,13 @@ export function AppShell() {
         onToggle={() => setCollapsed((value) => !value)}
         open={mobileOpen}
         onClose={() => setMobileOpen(false)}
+        closeButtonRef={closeButtonRef}
       />
-      <MobileHeader onOpenMenu={() => setMobileOpen(true)} />
+      <MobileHeader
+        onOpenMenu={() => setMobileOpen(true)}
+        open={mobileOpen}
+        menuButtonRef={menuButtonRef}
+      />
       <main
         className={cn(
           "notebook-canvas relative transition-[padding] duration-300",

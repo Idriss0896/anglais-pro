@@ -1,6 +1,8 @@
 import { defineConfig, type Plugin } from "vite";
 import react from "@vitejs/plugin-react";
 import tailwindcss from "@tailwindcss/vite";
+import { createHash } from "node:crypto";
+import { readFileSync } from "node:fs";
 import { fileURLToPath, URL } from "node:url";
 
 /** Sous-ensemble du chunk Rollup utile au préchargement des dépendances. */
@@ -127,10 +129,43 @@ function routePreload(): Plugin {
   };
 }
 
+/**
+ * Le thème est appliqué par un script inline pour éviter tout clignotement.
+ * La CSP de `vercel.json` l'autorise par un hash : si le script change sans que
+ * le hash suive, le thème est silencieusement bloqué en production. On vérifie
+ * donc l'accord des deux à chaque build.
+ */
+function cspThemeHash(): Plugin {
+  return {
+    name: "anglo-csp-theme-hash",
+    apply: "build",
+    closeBundle() {
+      const html = readFileSync("dist/index.html", "utf8");
+      const inline = html.match(/<script>([\s\S]*?)<\/script>/);
+      if (!inline) return;
+
+      const hash = `sha256-${createHash("sha256").update(inline[1]).digest("base64")}`;
+      const config = JSON.parse(readFileSync("vercel.json", "utf8")) as {
+        headers?: Array<{ source: string; headers: Array<{ key: string; value: string }> }>;
+      };
+      const csp =
+        config.headers
+          ?.find((entry) => entry.source === "/(.*)")
+          ?.headers.find((header) => header.key === "Content-Security-Policy")?.value ?? "";
+
+      if (!csp.includes(hash)) {
+        throw new Error(
+          `Hash CSP du script de thème obsolète : remplacer par '${hash}' dans vercel.json.`,
+        );
+      }
+    },
+  };
+}
+
 // Relative base keeps the build portable (GitHub Pages, Netlify, local file server).
 export default defineConfig({
   base: "./",
-  plugins: [react(), tailwindcss(), routePreload()],
+  plugins: [react(), tailwindcss(), routePreload(), cspThemeHash()],
   resolve: {
     alias: {
       "@": fileURLToPath(new URL("./src", import.meta.url)),

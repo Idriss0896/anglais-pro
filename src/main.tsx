@@ -2,6 +2,9 @@ import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import App from "./App";
 import "./index.css";
+// Enregistre `beforeinstallprompt` dès le démarrage : l'événement n'est émis
+// qu'une fois, avant que l'écran Réglages ne soit forcément monté.
+import "./lib/pwa";
 
 createRoot(document.getElementById("root")!).render(
   <StrictMode>

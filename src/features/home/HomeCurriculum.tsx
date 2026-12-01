@@ -389,7 +389,7 @@ const exploreCards = [
 
 export function ExploreGrid() {
   return (
-    <DeferredSection minHeight={420}>
+    <DeferredSection minHeight={220}>
       <SectionHeading title="Explorer" description="Tout ce qu'il faut pour progresser" />
       <div className="stagger grid grid-cols-2 gap-3">
         {exploreCards.map((card) => (

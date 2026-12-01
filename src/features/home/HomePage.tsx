@@ -15,6 +15,7 @@ import { useAuth } from "@/auth/AuthProvider";
 import { ButtonLink } from "@/components/Button";
 import { DeferredBlock } from "@/components/DeferredSection";
 import { MaterialIcon } from "@/components/MaterialIcon";
+import { ProgressBar } from "@/components/ProgressBar";
 import { ProgressRing } from "@/components/ProgressRing";
 import { englishGreeting, formatLongDate, lastNDays, percent, cn } from "@/lib/utils";
 import { LEVEL_OVERVIEW, TOTAL_UNITS } from "@/data/overview";
@@ -78,6 +79,55 @@ function nameFromEmail(email?: string | null) {
     .filter(Boolean)
     .map((part) => part.charAt(0).toUpperCase() + part.slice(1).toLowerCase())
     .join(" ");
+}
+
+/** Objectif du jour affiché dans le héros sur grand écran, pour équilibrer la colonne. */
+function HeroGoal() {
+  const dailyGoal = useProgressStore((state) => state.dailyGoal);
+  const activity = useProgressStore((state) => state.activity);
+  const goalXp = todayXp(activity);
+  const progress = dailyGoal ? Math.min(100, Math.round((goalXp / dailyGoal) * 100)) : 0;
+  const remaining = Math.max(0, dailyGoal - goalXp);
+  const done = progress >= 100;
+
+  return (
+    <div className="hidden flex-col items-center rounded-[26px] bg-surface/80 px-5 py-6 text-center ring-1 ring-line backdrop-blur-sm lg:flex">
+      <p className="eyebrow">Aujourd'hui</p>
+      <h2 className="mt-0.5 text-[15px] font-extrabold text-ink">Objectif quotidien</h2>
+
+      <ProgressRing
+        value={progress}
+        size={116}
+        stroke={10}
+        className="mt-4"
+        trackClassName="stroke-slate-100"
+        barClassName={done ? "stroke-emerald-500" : "stroke-brand-500"}
+        label="Objectif quotidien"
+      >
+        <div className="text-center">
+          <span className="block text-[27px] font-extrabold leading-none text-ink">{goalXp}</span>
+          <span className="mt-0.5 block text-[9px] font-extrabold text-slate-400">
+            / {dailyGoal} XP
+          </span>
+        </div>
+      </ProgressRing>
+
+      <p className="mt-4 text-[12.5px] font-extrabold text-ink">
+        {done ? "Objectif atteint 🎉" : "Garde le rythme"}
+      </p>
+      <p className="mt-0.5 max-w-[190px] text-[10.5px] font-medium leading-4 text-slate-500">
+        {done ? "Belle régularité, chaque jour compte." : `Encore ${remaining} XP pour valider ta journée.`}
+      </p>
+
+      <Link
+        to="/progress"
+        className="mt-4 inline-flex h-11 items-center gap-1 rounded-full px-3 text-[11px] font-extrabold text-brand-strong transition hover:bg-brand-soft"
+      >
+        Voir ma progression
+        <ArrowRight size={13} />
+      </Link>
+    </div>
+  );
 }
 
 function DailyGoalCard() {
@@ -261,7 +311,8 @@ export function HomePage() {
           Speak
         </span>
 
-        <div className="home-motion-hero__content relative">
+        <div className="relative grid gap-6 lg:grid-cols-[minmax(0,1fr)_268px] lg:items-center">
+          <div className="home-motion-hero__content">
           <span className="font-nav inline-flex items-center gap-1.5 rounded-full bg-brand-700 px-3 py-1.5 text-[10px] font-bold uppercase tracking-[0.16em] text-white shadow-[0_12px_26px_-18px_rgba(46,16,101,0.95)]">
             <MaterialIcon name="event_available" size={14} />
             {formatLongDate(now)}
@@ -321,48 +372,79 @@ export function HomePage() {
             </ButtonLink>
           </div>
 
-          <div className="mt-4 flex flex-wrap items-center gap-2">
-            <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-soft px-3 py-1.5 text-[11px] font-extrabold text-emerald-strong ring-1 ring-emerald-strong/20">
+          <div className="mt-5 flex flex-wrap items-center gap-2 text-[11px] font-extrabold">
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-soft px-3 py-1.5 text-emerald-strong ring-1 ring-emerald-strong/20">
               <MaterialIcon name="local_fire_department" size={15} />
               {streak} jour{streak > 1 ? "s" : ""} de série
             </span>
-            <span className="inline-flex items-center gap-1.5 rounded-full bg-azure-soft px-3 py-1.5 text-[11px] font-extrabold text-azure-strong ring-1 ring-azure-strong/20">
-              <MaterialIcon name="track_changes" size={15} />
-              {overall}% du parcours
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-azure-soft px-3 py-1.5 text-azure-strong ring-1 ring-azure-strong/20">
+              <MaterialIcon name="menu_book" size={15} />
+              {completed}/{TOTAL_UNITS} leçons
             </span>
-            <span className="hidden items-center gap-1.5 rounded-full bg-surface-soft px-3 py-1.5 text-[11px] font-extrabold text-slate-500 ring-1 ring-line sm:inline-flex">
+            <span className="hidden items-center gap-1.5 rounded-full bg-surface-soft px-3 py-1.5 text-slate-500 ring-1 ring-line sm:inline-flex">
               <Sparkles size={13} strokeWidth={2.6} className="text-brand-strong" />
-              {TOTAL_UNITS} leçons · {LEVEL_OVERVIEW.length} niveaux
+              {LEVEL_OVERVIEW.length} niveaux
             </span>
           </div>
+
+          <div className="mt-4 max-w-md">
+            <div className="flex items-center justify-between text-[10px] font-extrabold uppercase tracking-[0.12em] text-slate-400">
+              <span>Progression du parcours</span>
+              <span className="text-brand-strong">{overall}%</span>
+            </div>
+            <ProgressBar
+              value={overall}
+              height="h-2"
+              className="mt-1.5 ring-1 ring-line"
+              barClassName="bg-brand-600"
+              label="Progression du parcours"
+            />
+          </div>
+          </div>
+
+          <HeroGoal />
         </div>
       </header>
 
       <div className="home-motion-grid grid gap-6 lg:grid-cols-[minmax(0,1.5fr)_minmax(290px,0.8fr)] lg:items-start">
-        <div className="animate-fade-up space-y-6" style={{ animationDelay: "70ms" }}>
-          {content ? <content.NextLessonCard /> : <NextLessonSkeleton />}
-          <DeferredBlock minHeight={180}>
-            {content ? <content.CoachCard /> : null}
-          </DeferredBlock>
-
-          {content ? <content.LevelsSection /> : null}
-
-          {content ? <content.ExploreGrid /> : null}
+        {/* `contents` en mobile : les cartes deviennent des éléments de la grille
+            et peuvent donc s'intercaler avec la colonne de droite (objectif et
+            régularité juste sous la leçon du jour). En desktop, le conteneur
+            redevient une colonne classique. */}
+        <div className="contents lg:block lg:space-y-6">
+          <div className="order-1">
+            {content ? <content.NextLessonCard /> : <NextLessonSkeleton />}
+          </div>
+          <div className="order-3">
+            <DeferredBlock minHeight={180}>
+              {content ? <content.CoachCard /> : null}
+            </DeferredBlock>
+          </div>
+          <div className="order-5">{content ? <content.LevelsSection /> : null}</div>
+          <div className="order-6">{content ? <content.ExploreGrid /> : null}</div>
         </div>
 
-        <aside className="space-y-4 lg:sticky lg:top-6">
-          <DeferredBlock minHeight={250}>
-            <DailyGoalCard />
-          </DeferredBlock>
-          <DeferredBlock minHeight={220}>
-            <WeekCard />
-          </DeferredBlock>
-          <DeferredBlock minHeight={200}>
-            {content ? <content.FeaturedPhraseCard /> : null}
-          </DeferredBlock>
-          <DeferredBlock minHeight={90}>
-            {content ? <content.NextAchievementCard /> : null}
-          </DeferredBlock>
+        <aside className="contents lg:sticky lg:top-6 lg:block lg:space-y-4">
+          <div className="order-2 lg:hidden">
+            <DeferredBlock minHeight={198}>
+              <DailyGoalCard />
+            </DeferredBlock>
+          </div>
+          <div className="order-4">
+            <DeferredBlock minHeight={240}>
+              <WeekCard />
+            </DeferredBlock>
+          </div>
+          <div className="order-7">
+            <DeferredBlock minHeight={273}>
+              {content ? <content.FeaturedPhraseCard /> : null}
+            </DeferredBlock>
+          </div>
+          <div className="order-8">
+            <DeferredBlock minHeight={85}>
+              {content ? <content.NextAchievementCard /> : null}
+            </DeferredBlock>
+          </div>
         </aside>
       </div>
     </div>

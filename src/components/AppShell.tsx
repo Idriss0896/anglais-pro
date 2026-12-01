@@ -35,29 +35,42 @@ import { UserAvatar } from "./UserAvatar";
 import { UserMenu } from "./UserMenu";
 import { useProgressStore, completedCount } from "@/store/useProgressStore";
 import { getRank } from "@/lib/achievements";
+import { ACCENTS } from "@/lib/accents";
 import { cn, formatNumber, percent, plural } from "@/lib/utils";
 import { TOTAL_PHRASES, TOTAL_QUESTIONS, TOTAL_UNITS } from "@/data/overview";
+
+export type AccentKey =
+  | "amber"
+  | "sky"
+  | "indigo"
+  | "emerald"
+  | "orange"
+  | "violet"
+  | "cyan"
+  | "rose"
+  | "slate";
 
 interface NavItem {
   to: string;
   label: string;
   icon: typeof Home;
+  accent: AccentKey;
   end?: boolean;
 }
 
 const primaryNav: NavItem[] = [
-  { to: "/accueil", label: "Accueil", icon: Home, end: true },
-  { to: "/learn", label: "Parcours", icon: LayoutGrid },
-  { to: "/grammar", label: "Grammaire", icon: BookOpen },
-  { to: "/vocabulary", label: "Vocabulaire", icon: Shapes },
-  { to: "/expressions", label: "Expressions", icon: MessageCircle },
+  { to: "/accueil", label: "Accueil", icon: Home, accent: "amber", end: true },
+  { to: "/learn", label: "Parcours", icon: LayoutGrid, accent: "sky" },
+  { to: "/grammar", label: "Grammaire", icon: BookOpen, accent: "indigo" },
+  { to: "/vocabulary", label: "Vocabulaire", icon: Shapes, accent: "emerald" },
+  { to: "/expressions", label: "Expressions", icon: MessageCircle, accent: "orange" },
 ];
 
 const trainingNav: NavItem[] = [
-  { to: "/practice", label: "Réviser", icon: Dumbbell },
-  { to: "/exercices", label: "Exercices", icon: ListChecks },
-  { to: "/progress", label: "Progression", icon: BarChart3 },
-  { to: "/reglages", label: "Réglages", icon: Settings },
+  { to: "/practice", label: "Réviser", icon: Dumbbell, accent: "violet" },
+  { to: "/exercices", label: "Exercices", icon: ListChecks, accent: "cyan" },
+  { to: "/progress", label: "Progression", icon: BarChart3, accent: "rose" },
+  { to: "/reglages", label: "Réglages", icon: Settings, accent: "slate" },
 ];
 
 const footerNav: { title: string; links: { label: string; to: string }[] }[] = [
@@ -283,6 +296,8 @@ function SidebarLink({
   step: number;
   onSelect?: () => void;
 }) {
+  const accent = ACCENTS[item.accent];
+
   return (
     <NavLink
       to={item.to}
@@ -306,14 +321,17 @@ function SidebarLink({
       {({ isActive }) => (
         <>
           <span
+            style={{
+              backgroundColor: isActive ? accent.solid : accent.soft,
+              color: isActive ? "#ffffff" : accent.bright,
+              boxShadow: isActive
+                ? `0 6px 16px -6px ${accent.glow}`
+                : `inset 0 0 0 1px ${accent.ring}`,
+            }}
             className={cn(
-              "sidebar-icon-tile grid shrink-0 place-items-center rounded-2xl lg:rounded-xl",
+              "sidebar-icon-tile grid shrink-0 place-items-center rounded-2xl lg:rounded-xl transition-all duration-200",
               collapsed ? "h-9 w-9" : "h-10 w-10 lg:h-8 lg:w-8",
-              isActive
-                ? collapsed
-                  ? "bg-white text-brand-700"
-                  : "bg-brand-600 text-white"
-                : "bg-white/10 text-white/85 group-hover:scale-105 group-hover:bg-white/20 group-hover:text-white",
+              !isActive && "group-hover:scale-105 group-hover:brightness-125",
             )}
           >
             <item.icon size={19} strokeWidth={isActive ? 2.6 : 2.1} />
@@ -405,7 +423,7 @@ function Sidebar({
             onClick={onToggle}
             aria-label={collapsed ? "Déplier le menu" : "Réduire le menu"}
             title={collapsed ? "Déplier le menu" : "Réduire le menu"}
-            className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-white/10 text-white ring-1 ring-white/20 transition-colors hover:bg-white/20 hover:text-white"
+            className="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-white/10 text-white ring-1 ring-white/20 transition-colors hover:bg-white/20 hover:text-white"
           >
             {collapsed ? <PanelLeftOpen size={19} /> : <PanelLeftClose size={19} />}
           </button>
@@ -438,7 +456,12 @@ function Sidebar({
       >
         {!collapsed && (
           <p className="sidebar-section-title font-nav flex items-center gap-2 px-3 pb-2">
-            <span className="sidebar-section-icon"><Lightbulb size={13} /></span>
+            <span
+              className="sidebar-section-icon"
+              style={{ color: ACCENTS.amber.bright, backgroundColor: ACCENTS.amber.soft, borderColor: "rgba(252,211,77,0.35)" }}
+            >
+              <Lightbulb size={13} />
+            </span>
             <span>Apprendre</span>
             <span className="h-px flex-1 bg-white/20" />
           </p>
@@ -457,7 +480,12 @@ function Sidebar({
 
         {!collapsed && (
           <p className="sidebar-section-title font-nav flex items-center gap-2 px-3 pb-2 pt-4 lg:pt-5">
-            <span className="sidebar-section-icon"><Dumbbell size={13} /></span>
+            <span
+              className="sidebar-section-icon"
+              style={{ color: ACCENTS.cyan.bright, backgroundColor: ACCENTS.cyan.soft, borderColor: "rgba(204,251,241,0.4)" }}
+            >
+              <Dumbbell size={13} />
+            </span>
             <span>Entraînement</span>
             <span className="h-px flex-1 bg-white/20" />
           </p>

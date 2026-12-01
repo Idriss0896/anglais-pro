@@ -322,7 +322,7 @@ function SidebarLink({
         <>
           <span
             style={{
-              backgroundColor: isActive ? accent.solid : accent.soft,
+              backgroundColor: isActive ? accent.solid : "rgba(255,255,255,0.94)",
               color: isActive ? "#ffffff" : accent.deep,
               boxShadow: isActive
                 ? `0 6px 16px -6px ${accent.glow}`
@@ -458,7 +458,7 @@ function Sidebar({
           <p className="sidebar-section-title font-nav flex items-center gap-2 px-3 pb-2">
             <span
               className="sidebar-section-icon"
-              style={{ color: ACCENTS.amber.deep, backgroundColor: ACCENTS.amber.soft, borderColor: "rgba(217,119,6,0.35)" }}
+              style={{ color: "#fde68a", backgroundColor: "rgba(253,230,138,0.18)", borderColor: "rgba(253,230,138,0.35)" }}
             >
               <Lightbulb size={13} />
             </span>
@@ -482,7 +482,7 @@ function Sidebar({
           <p className="sidebar-section-title font-nav flex items-center gap-2 px-3 pb-2 pt-4 lg:pt-5">
             <span
               className="sidebar-section-icon"
-              style={{ color: ACCENTS.cyan.deep, backgroundColor: ACCENTS.cyan.soft, borderColor: "rgba(14,116,144,0.35)" }}
+              style={{ color: "#ccfbf1", backgroundColor: "rgba(204,251,241,0.18)", borderColor: "rgba(204,251,241,0.35)" }}
             >
               <Dumbbell size={13} />
             </span>

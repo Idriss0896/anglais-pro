@@ -1,6 +1,6 @@
 // Incrémente ce nom à chaque évolution majeure pour éviter de servir un
 // ancien bundle CSS/JS aux utilisateurs déjà installés.
-const CACHE_VERSION = "anglo-club-v6";
+const CACHE_VERSION = "anglo-club-v7";
 const SHELL_CACHE = `${CACHE_VERSION}-shell`;
 const ASSET_CACHE = `${CACHE_VERSION}-assets`;
 
@@ -10,6 +10,7 @@ const APP_SHELL = [
   "./manifest.webmanifest",
   "./app-icon.svg",
   "./favicon.svg",
+  "./logo-mark.svg",
   "./route-preload.js",
   "./icons/apple-touch-icon.png",
   "./icons/icon-192.png",

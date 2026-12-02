@@ -1,4 +1,5 @@
 import {
+  useCallback,
   useEffect,
   useRef,
   useState,
@@ -284,16 +285,72 @@ function useDragScroll<T extends HTMLElement>() {
   };
 }
 
+/**
+ * Effet « icônes iOS » du menu mobile : dès qu'un doigt touche la liste, la
+ * tuile sous le doigt s'illumine, puis suit le mouvement. Le défilement reste
+ * natif (écouteurs passifs), on ne fait que changer l'état visuel.
+ */
+function useIosIconPress() {
+  const [pressedTo, setPressedTo] = useState<string | null>(null);
+  const cleanupRef = useRef<(() => void) | null>(null);
+
+  const bindNav = useCallback((node: HTMLElement | null) => {
+    cleanupRef.current?.();
+    cleanupRef.current = null;
+    if (!node) return;
+
+    let last: string | null = null;
+    const update = (x: number, y: number) => {
+      const hit = document.elementFromPoint(x, y)?.closest<HTMLElement>("[data-nav-to]");
+      const next = hit && node.contains(hit) ? (hit.dataset.navTo ?? null) : null;
+      if (next === last) return;
+      last = next;
+      setPressedTo(next);
+    };
+    const clear = () => {
+      last = null;
+      setPressedTo(null);
+    };
+    const onStart = (event: TouchEvent) => {
+      const touch = event.touches[0];
+      if (touch) update(touch.clientX, touch.clientY);
+    };
+    const onMove = (event: TouchEvent) => {
+      const touch = event.touches[0];
+      if (touch) update(touch.clientX, touch.clientY);
+    };
+
+    node.addEventListener("touchstart", onStart, { passive: true });
+    node.addEventListener("touchmove", onMove, { passive: true });
+    node.addEventListener("touchend", clear, { passive: true });
+    node.addEventListener("touchcancel", clear, { passive: true });
+
+    cleanupRef.current = () => {
+      node.removeEventListener("touchstart", onStart);
+      node.removeEventListener("touchmove", onMove);
+      node.removeEventListener("touchend", clear);
+      node.removeEventListener("touchcancel", clear);
+    };
+  }, []);
+
+  useEffect(() => () => cleanupRef.current?.(), []);
+
+  return { bindNav, pressedTo };
+}
+
 function SidebarLink({
   item,
   collapsed,
   step,
+  pressed,
   onSelect,
 }: {
   item: NavItem;
   collapsed: boolean;
   /** Position dans le menu : sert au décalage de l'animation mobile. */
   step: number;
+  /** Vrai quand le doigt survole cette tuile dans le menu mobile. */
+  pressed?: boolean;
   onSelect?: () => void;
 }) {
   const accent = ACCENTS[item.accent];
@@ -304,6 +361,7 @@ function SidebarLink({
       end={item.end}
       title={collapsed ? item.label : undefined}
       aria-label={item.label}
+      data-nav-to={item.to}
       onClick={onSelect}
       style={{ "--nav-step": Math.min(step, 5) } as CSSProperties}
       className={({ isActive }) =>
@@ -315,6 +373,7 @@ function SidebarLink({
               ? "bg-white/15 text-white"
               : "bg-white text-brand-700 shadow-[0_14px_30px_-18px_rgba(0,0,0,0.75)]"
             : "text-white/80 hover:bg-white/10 hover:text-white",
+          pressed && "is-pressed",
         )
       }
     >
@@ -376,6 +435,7 @@ function Sidebar({
   const streak = useProgressStore((state) => state.streak);
   const rank = getRank(xp);
   const navDrag = useDragScroll<HTMLElement>();
+  const iconPress = useIosIconPress();
   // Sur mobile, le tiroir fermé ne rend pas ses liens : le premier écran reste
   // léger et le menu apparaît dès l'ouverture. Le contenu reste monté le temps
   // de l'animation de fermeture.
@@ -442,7 +502,10 @@ function Sidebar({
       </div>
 
       <nav
-        ref={navDrag.ref}
+        ref={(node) => {
+          navDrag.ref.current = node;
+          iconPress.bindNav(node);
+        }}
         onPointerDown={navDrag.onPointerDown}
         onPointerMove={navDrag.onPointerMove}
         onPointerUp={navDrag.onPointerUp}
@@ -473,6 +536,7 @@ function Sidebar({
               item={item}
               collapsed={collapsed}
               step={index}
+              pressed={iconPress.pressedTo === item.to}
               onSelect={onClose}
             />
           ))}
@@ -498,6 +562,7 @@ function Sidebar({
               item={item}
               collapsed={collapsed}
               step={index}
+              pressed={iconPress.pressedTo === item.to}
               onSelect={onClose}
             />
           ))}

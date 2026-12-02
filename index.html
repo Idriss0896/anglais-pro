@@ -58,7 +58,7 @@
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="default" />
     <meta name="apple-mobile-web-app-title" content="ANGLO CLUB" />
-    <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
+    <link rel="icon" type="image/svg+xml" href="./app-icon.svg" />
     <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png" />
     <link rel="apple-touch-icon" sizes="180x180" href="./icons/apple-touch-icon.png" />
     <link rel="manifest" href="./manifest.webmanifest" />
@@ -92,6 +92,156 @@
       crossorigin
     />
     <title>ANGLO CLUB – L'anglais qui se parle</title>
+    <style>
+      /* Écran d'ouverture : peint avant React pour éviter tout flash blanc.
+         Retiré par main.tsx dès que la première page est rendue. */
+      #app-splash {
+        position: fixed;
+        inset: 0;
+        z-index: 9999;
+        display: grid;
+        place-items: center;
+        pointer-events: none;
+        background:
+          radial-gradient(circle at 50% 42%, rgba(167, 139, 250, 0.32), transparent 46%),
+          #4c1d95;
+        opacity: 1;
+        visibility: visible;
+        transition: opacity 0.45s ease, visibility 0.45s ease;
+        animation: splash-fallback 0.45s ease 6s forwards;
+        -webkit-tap-highlight-color: transparent;
+      }
+
+      #app-splash[data-leaving="true"] {
+        opacity: 0;
+        visibility: hidden;
+        pointer-events: none;
+      }
+
+      #app-splash .splash-inner {
+        position: relative;
+        display: grid;
+        justify-items: center;
+        gap: 14px;
+        padding: 24px;
+      }
+
+      #app-splash .splash-halo {
+        position: absolute;
+        top: -22px;
+        left: 50%;
+        width: 148px;
+        height: 148px;
+        transform: translateX(-50%);
+        border-radius: 999px;
+        background: radial-gradient(circle, rgba(251, 191, 36, 0.3), transparent 68%);
+        animation: splash-pulse 2.4s ease-in-out infinite;
+      }
+
+      #app-splash .splash-logo {
+        position: relative;
+        display: block;
+        width: 104px;
+        height: 104px;
+        filter: drop-shadow(0 18px 32px rgba(12, 4, 40, 0.55));
+        animation: splash-logo-in 0.85s cubic-bezier(0.16, 1, 0.3, 1) both;
+      }
+
+      #app-splash .splash-word {
+        font-family: "Alfa Slab One", Georgia, "Times New Roman", serif;
+        font-size: 26px;
+        line-height: 1;
+        letter-spacing: 0.035em;
+        text-transform: uppercase;
+        color: #ffffff;
+        animation: splash-word-in 0.7s cubic-bezier(0.16, 1, 0.3, 1) 0.14s both;
+      }
+
+      #app-splash .splash-word em {
+        font-style: normal;
+        color: #fcd34d;
+      }
+
+      #app-splash .splash-track {
+        width: 132px;
+        height: 4px;
+        margin-top: 2px;
+        overflow: hidden;
+        border-radius: 999px;
+        background: rgba(255, 255, 255, 0.18);
+        animation: splash-word-in 0.7s cubic-bezier(0.16, 1, 0.3, 1) 0.22s both;
+      }
+
+      #app-splash .splash-fill {
+        display: block;
+        width: 46%;
+        height: 100%;
+        border-radius: inherit;
+        background: linear-gradient(90deg, rgba(255, 255, 255, 0), #fcd34d, rgba(255, 255, 255, 0));
+        animation: splash-sweep 1.1s ease-in-out infinite;
+      }
+
+      @keyframes splash-logo-in {
+        from {
+          opacity: 0;
+          transform: translateY(16px) scale(0.82) rotate(-6deg);
+        }
+        to {
+          opacity: 1;
+          transform: translateY(0) scale(1) rotate(0);
+        }
+      }
+
+      @keyframes splash-word-in {
+        from {
+          opacity: 0;
+          transform: translateY(10px);
+        }
+        to {
+          opacity: 1;
+          transform: translateY(0);
+        }
+      }
+
+      @keyframes splash-pulse {
+        0%,
+        100% {
+          opacity: 0.55;
+          transform: translateX(-50%) scale(0.9);
+        }
+        50% {
+          opacity: 1;
+          transform: translateX(-50%) scale(1.08);
+        }
+      }
+
+      @keyframes splash-sweep {
+        from {
+          transform: translateX(-120%);
+        }
+        to {
+          transform: translateX(320%);
+        }
+      }
+
+      @keyframes splash-fallback {
+        to {
+          opacity: 0;
+          visibility: hidden;
+        }
+      }
+
+      @media (prefers-reduced-motion: reduce) {
+        #app-splash,
+        #app-splash .splash-halo,
+        #app-splash .splash-logo,
+        #app-splash .splash-word,
+        #app-splash .splash-track,
+        #app-splash .splash-fill {
+          animation: none !important;
+        }
+      }
+    </style>
     <script type="application/ld+json">
       {
         "@context": "https://schema.org",
@@ -139,6 +289,14 @@
     </script>
   </head>
   <body>
+    <div id="app-splash" aria-hidden="true">
+      <div class="splash-inner">
+        <span class="splash-halo"></span>
+        <img class="splash-logo" src="./logo-mark.svg" alt="" width="104" height="104" />
+        <span class="splash-word">Anglo <em>Club</em></span>
+        <span class="splash-track"><span class="splash-fill"></span></span>
+      </div>
+    </div>
     <noscript>
       <div
         style="

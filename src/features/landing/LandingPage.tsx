@@ -22,6 +22,7 @@ import { Logo } from "@/components/Logo";
 import { Mascot } from "@/components/Mascot";
 import { MaterialIcon } from "@/components/MaterialIcon";
 import { Reveal } from "@/components/Reveal";
+import { CountUp, ScrollProgress, ScrollRibbon, useHeroParallax } from "./LandingMotion";
 import { LEVEL_OVERVIEW, TOTAL_PHRASES, TOTAL_QUESTIONS, TOTAL_UNITS } from "@/data/overview";
 import { markEnteredApp } from "@/lib/entry";
 import { LEVEL_THEMES } from "@/lib/levels";
@@ -39,7 +40,7 @@ const STATS = [
   { value: TOTAL_UNITS, label: "leçons guidées" },
   { value: TOTAL_QUESTIONS, label: "exercices corrigés" },
   { value: TOTAL_PHRASES, label: "expressions prêtes à l'emploi" },
-  { value: "4", label: "niveaux, de A1 à C1" },
+  { value: 4, label: "niveaux, de A1 à C1" },
 ];
 
 const FEATURES = [
@@ -206,8 +207,8 @@ function LandingNav({ returning }: { returning: boolean }) {
         className={cn(
           "mx-auto flex h-16 max-w-6xl items-center gap-3 rounded-[24px] px-3 transition-all duration-300 sm:px-4",
           scrolled
-            ? "bg-white/92 shadow-[0_18px_44px_-26px_rgba(23,37,84,0.45)] ring-1 ring-slate-900/8 backdrop-blur-xl"
-            : "bg-white/10 ring-1 ring-white/15 backdrop-blur-md",
+            ? "bg-white/92 shadow-[0_18px_44px_-26px_rgba(23,37,84,0.45)] ring-1 ring-slate-900/8 sm:backdrop-blur-xl"
+            : "bg-white/10 ring-1 ring-white/15 sm:backdrop-blur-md",
         )}
       >
         <Logo onDark={!scrolled} compact={false} className="shrink-0" />
@@ -219,7 +220,7 @@ function LandingNav({ returning }: { returning: boolean }) {
               type="button"
               onClick={() => scrollToSection(link.id)}
               className={cn(
-                "rounded-full px-3.5 py-2 text-[12px] font-extrabold transition",
+                "inline-flex min-h-11 items-center rounded-full px-3.5 py-2 text-[12px] font-extrabold transition",
                 scrolled
                   ? "text-slate-500 hover:bg-slate-900/5 hover:text-ink"
                   : "text-indigo-100/80 hover:bg-white/10 hover:text-white",
@@ -305,20 +306,26 @@ function LandingNav({ returning }: { returning: boolean }) {
 }
 
 export function LandingPage({ returning = false }: { returning?: boolean }) {
+  const heroRef = useHeroParallax();
+
   return (
     <div className="min-h-dvh bg-white">
+      <ScrollProgress />
       <LandingNav returning={returning} />
 
       <main>
-        <section className="landing-hero relative overflow-hidden pb-28 pt-28 text-white sm:pb-32 sm:pt-32 lg:pb-36 lg:pt-36">
+        <section
+          ref={heroRef}
+          className="landing-hero relative overflow-hidden pb-28 pt-28 text-white sm:pb-32 sm:pt-32 lg:pb-36 lg:pt-36"
+        >
           <div aria-hidden="true" className="pointer-events-none absolute inset-0 hero-grid" />
           <div
             aria-hidden="true"
-            className="pointer-events-none absolute -right-24 -top-24 h-[420px] w-[420px] rounded-full bg-[radial-gradient(circle_closest-side,rgba(124,58,237,0.55),transparent)]"
+            className="landing-parallax-orb pointer-events-none absolute -right-24 -top-24 h-[420px] w-[420px] rounded-full bg-[radial-gradient(circle_closest-side,rgba(124,58,237,0.55),transparent)]"
           />
           <div
             aria-hidden="true"
-            className="pointer-events-none absolute -bottom-32 left-[-10%] h-[380px] w-[380px] rounded-full bg-[radial-gradient(circle_closest-side,rgba(37,99,235,0.4),transparent)]"
+            className="landing-parallax-orb-soft pointer-events-none absolute -bottom-32 left-[-10%] h-[380px] w-[380px] rounded-full bg-[radial-gradient(circle_closest-side,rgba(37,99,235,0.4),transparent)]"
           />
           <div aria-hidden="true" className="landing-beam pointer-events-none absolute left-1/2 top-0 h-px w-[48%] -translate-x-1/2 bg-amber-300/80" />
 
@@ -389,9 +396,19 @@ export function LandingPage({ returning = false }: { returning?: boolean }) {
             </div>
 
             <div className="animate-rise" style={{ animationDelay: "180ms" }}>
-              <LessonPreview />
+              <div className="landing-parallax-preview">
+                <LessonPreview />
+              </div>
             </div>
           </div>
+
+          <a
+            href="#methode"
+            className="landing-cue absolute inset-x-0 bottom-6 mx-auto hidden min-h-11 w-max flex-col items-center justify-center gap-2 text-[10px] font-extrabold uppercase tracking-[0.2em] text-indigo-100/60 transition hover:text-white sm:flex"
+          >
+            Découvrir
+            <span className="landing-cue__dot" aria-hidden="true" />
+          </a>
         </section>
 
         <section aria-label="Chiffres clés" className="relative z-10 mx-auto -mt-14 w-full max-w-6xl px-4 sm:px-6 lg:px-9">
@@ -403,7 +420,7 @@ export function LandingPage({ returning = false }: { returning?: boolean }) {
                 style={{ animationDelay: `${index * 60}ms` }}
               >
                 <p className="font-display text-[26px] font-extrabold leading-none tracking-[-0.04em] text-ink sm:text-[30px]">
-                  {stat.value}
+                  <CountUp value={stat.value} />
                 </p>
                 <p className="mt-1.5 text-[10.5px] font-bold leading-4 text-slate-500">
                   {stat.label}
@@ -412,6 +429,10 @@ export function LandingPage({ returning = false }: { returning?: boolean }) {
             ))}
           </div>
         </section>
+
+        <ScrollRibbon
+          words={["Écouter", "Parler", "Répéter", "Progresser", "Oser", "Comprendre"]}
+        />
 
         <section id="methode" className="scroll-mt-28 px-4 py-20 sm:px-6 sm:py-24 lg:px-9">
           <div className="mx-auto max-w-6xl">

@@ -19,3 +19,15 @@ export function markEnteredApp() {
     // Navigation privée ou stockage bloqué : la session reste utilisable.
   }
 }
+
+/**
+ * Après une déconnexion, la racine du site doit de nouveau présenter la page
+ * d'accueil marketing : on oublie donc le passage précédent dans l'app.
+ */
+export function clearEnteredApp() {
+  try {
+    window.localStorage.removeItem(ENTERED_KEY);
+  } catch {
+    // Rien à faire : la navigation reste possible.
+  }
+}

@@ -245,6 +245,7 @@
     touch-action: pan-y;
     -webkit-text-size-adjust: 100%;
     text-size-adjust: 100%;
+    -webkit-tap-highlight-color: transparent;
   }
 
   body {
@@ -564,6 +565,50 @@
     animation: sidebar-icon-breathe 2.8s ease-in-out infinite;
   }
 
+  /* Effet « icônes iOS » : la tuile sous le doigt s'allume et suit le geste. */
+  .sidebar-link.is-pressed {
+    transform: translateY(-1px);
+  }
+
+  .sidebar-link.is-pressed::before {
+    transform: translateX(0);
+    transition: transform 0.35s cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+
+  .sidebar-link.is-pressed > span:first-child {
+    transform: scale(1.09) rotate(-2deg);
+  }
+
+  @media (hover: none) {
+    .sidebar-link:hover {
+      transform: none;
+      background-color: transparent;
+    }
+
+    .sidebar-link[aria-current="page"]:hover {
+      background-color: #ffffff;
+    }
+
+    .sidebar-link:hover > span:first-child {
+      transform: none;
+    }
+
+    .sidebar-link.is-pressed:not([aria-current="page"]) {
+      background-color: rgba(255, 255, 255, 0.17);
+      box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.22);
+    }
+
+    .sidebar-link.is-pressed > span:first-child,
+    .sidebar-link.is-pressed:hover > span:first-child {
+      transform: scale(1.09) rotate(-2deg);
+    }
+
+    .sidebar-link:hover > svg:last-child {
+      transform: translateX(0);
+      color: rgba(255, 255, 255, 0.6);
+    }
+  }
+
   @media (max-width: 1023px) {
     .sidebar-section-title {
       color: rgba(255, 255, 255, 0.78);
@@ -746,6 +791,91 @@
 
   .landing-beam {
     animation: beam-sweep 5s ease-in-out infinite;
+  }
+
+  /* Barre de lecture : fine, dorée, toujours visible pendant le défilement. */
+  .landing-progress {
+    position: fixed;
+    inset: 0 0 auto 0;
+    z-index: 60;
+    height: 3px;
+    pointer-events: none;
+  }
+
+  .landing-progress__bar {
+    display: block;
+    width: 100%;
+    height: 100%;
+    transform: scaleX(0);
+    transform-origin: 0 50%;
+    background: #fbbf24;
+    box-shadow: 0 0 14px rgba(251, 191, 36, 0.75);
+  }
+
+  /* Parallaxe du héros : chaque plan glisse à sa propre vitesse. */
+  .landing-hero {
+    --hero-shift: 0;
+  }
+
+  .landing-parallax-orb {
+    transform: translate3d(0, calc(var(--hero-shift, 0) * 0.18px), 0);
+  }
+
+  .landing-parallax-orb-soft {
+    transform: translate3d(0, calc(var(--hero-shift, 0) * -0.12px), 0);
+  }
+
+  .landing-parallax-preview {
+    transform: translate3d(0, calc(var(--hero-shift, 0) * 0.06px), 0);
+  }
+
+  /* Invitation à faire défiler, qui respire doucement. */
+  .landing-cue {
+    animation: cue-breathe 2.6s ease-in-out infinite;
+  }
+
+  .landing-cue__dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 999px;
+    background: #fcd34d;
+    animation: cue-drop 1.8s cubic-bezier(0.3, 0.8, 0.3, 1) infinite;
+  }
+
+  /* Ruban de mots : glisse avec le défilement, sans animation permanente. */
+  .landing-ribbon {
+    overflow: hidden;
+    padding: 18px 0;
+    border-block: 1px solid rgba(76, 29, 149, 0.08);
+    background: #f7f4ff;
+  }
+
+  .landing-ribbon__track {
+    display: flex;
+    width: max-content;
+    align-items: center;
+    gap: 2rem;
+    white-space: nowrap;
+    will-change: transform;
+  }
+
+  .landing-ribbon__word {
+    display: inline-flex;
+    align-items: center;
+    gap: 2rem;
+    font-family: var(--font-display);
+    font-size: clamp(1.3rem, 3.2vw, 2.1rem);
+    font-weight: 800;
+    letter-spacing: -0.04em;
+    text-transform: uppercase;
+    color: #7c3aed;
+  }
+
+  .landing-ribbon__dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 999px;
+    background: #fbbf24;
   }
 
   .eyebrow {
@@ -1010,19 +1140,21 @@
     animation: mascot-blink 6.5s ease-in-out infinite;
   }
 
-  /* Apparition au défilement (page de présentation). */
+  /* Apparition au défilement (page de présentation) : nettement visible,
+     uniquement transform + opacity pour rester fluide sur mobile. */
   .reveal {
     opacity: 0;
-    transform: translateY(24px);
+    transform: translateY(44px) scale(0.982);
     transition:
-      opacity 0.75s cubic-bezier(0.2, 0.8, 0.2, 1),
-      transform 0.75s cubic-bezier(0.2, 0.8, 0.2, 1);
+      opacity 0.85s cubic-bezier(0.16, 1, 0.3, 1),
+      transform 0.95s cubic-bezier(0.16, 1, 0.3, 1);
     will-change: opacity, transform;
   }
 
   .reveal.is-visible {
     opacity: 1;
     transform: none;
+    will-change: auto;
   }
 
   .animate-float-slow {
@@ -1375,6 +1507,30 @@
   50% {
     opacity: 1;
     transform: translateX(-50%) scaleX(1);
+  }
+}
+
+@keyframes cue-breathe {
+  0%,
+  100% {
+    opacity: 0.6;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+
+@keyframes cue-drop {
+  0% {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+  35% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(9px);
   }
 }
 

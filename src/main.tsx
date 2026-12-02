@@ -12,6 +12,32 @@ createRoot(document.getElementById("root")!).render(
   </StrictMode>,
 );
 
+/**
+ * L'écran d'ouverture est peint par index.html avant le JavaScript. On le
+ * laisse respirer le temps d'une courte animation, puis on le retire une fois
+ * la première page réellement peinte (double rAF) : aucun flash blanc.
+ */
+const splashStartedAt = performance.now();
+
+function dismissSplash() {
+  const splash = document.getElementById("app-splash");
+  if (!splash) return;
+  splash.dataset.leaving = "true";
+  window.setTimeout(() => splash.remove(), 520);
+}
+
+requestAnimationFrame(() => {
+  requestAnimationFrame(() => {
+    const delay = Math.max(0, 780 - (performance.now() - splashStartedAt));
+    window.setTimeout(dismissSplash, delay);
+  });
+});
+
+// La moindre interaction retire l'écran d'ouverture : l'application répond
+// immédiatement, sans attendre la fin de l'animation.
+window.addEventListener("pointerdown", dismissSplash, { once: true, passive: true });
+window.addEventListener("keydown", dismissSplash, { once: true });
+
 if ("serviceWorker" in navigator) {
   window.addEventListener("load", () => {
     const hadController = Boolean(navigator.serviceWorker.controller);

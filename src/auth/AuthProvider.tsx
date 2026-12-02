@@ -8,6 +8,7 @@ import {
   useState,
   type ReactNode,
 } from "react";
+import { useNavigate } from "react-router-dom";
 import {
   ApiError,
   getMe,
@@ -21,7 +22,7 @@ import {
   type User,
 } from "@/lib/api";
 import { mergeProgress } from "@/lib/progressSync";
-import { markEnteredApp } from "@/lib/entry";
+import { markEnteredApp, clearEnteredApp } from "@/lib/entry";
 import { progressSnapshot, useProgressStore } from "@/store/useProgressStore";
 
 interface AuthContextValue {
@@ -41,6 +42,7 @@ interface AuthContextValue {
 const AuthContext = createContext<AuthContextValue | null>(null);
 
 export function AuthProvider({ children }: { children: ReactNode }) {
+  const navigate = useNavigate();
   const [user, setUser] = useState<User | null>(null);
   const [loading, setLoading] = useState(true);
   const [apiReady, setApiReady] = useState(true);
@@ -161,7 +163,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     useProgressStore.getState().resetProgress();
     userRef.current = null;
     setUser(null);
-  }, []);
+    // Après une déconnexion, on revient sur la page de présentation : le
+    // visiteur peut relire l'offre ou se reconnecter quand il le souhaite.
+    clearEnteredApp();
+    navigate("/", { replace: true });
+  }, [navigate]);
 
   const updateProfile = useCallback(
     async (patch: { name?: string | null; avatar?: string | null }) => {

@@ -1684,3 +1684,13 @@
     min-width: 44px;
   }
 }
+
+/* Supprime le délai de 300 ms et le flash gris des navigateurs mobiles. */
+a,
+button,
+[role="button"],
+label,
+summary {
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}

@@ -402,13 +402,14 @@ export function LandingPage({ returning = false }: { returning?: boolean }) {
             </div>
           </div>
 
-          <a
-            href="#methode"
+          <button
+            type="button"
+            onClick={() => scrollToSection("methode")}
             className="landing-cue absolute inset-x-0 bottom-6 mx-auto hidden min-h-11 w-max flex-col items-center justify-center gap-2 text-[10px] font-extrabold uppercase tracking-[0.2em] text-indigo-100/60 transition hover:text-white sm:flex"
           >
             Découvrir
             <span className="landing-cue__dot" aria-hidden="true" />
-          </a>
+          </button>
         </section>
 
         <section aria-label="Chiffres clés" className="relative z-10 mx-auto -mt-14 w-full max-w-6xl px-4 sm:px-6 lg:px-9">

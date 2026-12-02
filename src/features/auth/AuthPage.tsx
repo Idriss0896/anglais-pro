@@ -171,9 +171,7 @@ export function AuthPage() {
       } catch (caught) {
         setError(
           caught instanceof ApiError
-            ? caught.code === "email_not_configured"
-              ? "La récupération par email est momentanément indisponible. Réessaie plus tard."
-              : caught.message
+            ? caught.message
             : "Une erreur est survenue. Réessaie dans un instant.",
         );
       } finally {

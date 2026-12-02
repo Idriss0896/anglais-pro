@@ -2,7 +2,7 @@ import { requestUrl } from "./http.js";
 
 const RESEND_KEY = process.env.RESEND_API_KEY || "";
 const BREVO_KEY = process.env.BREVO_API_KEY || "";
-const MAIL_TIMEOUT_MS = 9_000;
+const MAIL_TIMEOUT_MS = 6_000;
 
 export function isEmailConfigured() {
   return Boolean(RESEND_KEY || BREVO_KEY);

@@ -32,7 +32,7 @@ async function hardenDatabase() {
     FROM pg_class c
     JOIN pg_namespace n ON n.oid = c.relnamespace
     WHERE n.nspname = 'public'
-      AND c.relname IN ('users', 'sessions', 'progress')
+      AND c.relname IN ('users', 'sessions', 'progress', 'password_resets')
       AND c.relkind = 'r'
   `;
   if (!owner?.owns) {
@@ -43,9 +43,10 @@ async function hardenDatabase() {
   await sql`ALTER TABLE users ENABLE ROW LEVEL SECURITY`;
   await sql`ALTER TABLE sessions ENABLE ROW LEVEL SECURITY`;
   await sql`ALTER TABLE progress ENABLE ROW LEVEL SECURITY`;
+  await sql`ALTER TABLE password_resets ENABLE ROW LEVEL SECURITY`;
 
   // Aucune politique permissive : hors propriétaire, tout accès est refusé.
-  await sql`REVOKE ALL ON TABLE users, sessions, progress FROM PUBLIC`;
+  await sql`REVOKE ALL ON TABLE users, sessions, progress, password_resets FROM PUBLIC`;
   await sql`REVOKE CREATE ON SCHEMA public FROM PUBLIC`;
   await sql`ALTER DEFAULT PRIVILEGES IN SCHEMA public REVOKE ALL ON TABLES FROM PUBLIC`;
 
@@ -56,14 +57,14 @@ async function hardenDatabase() {
     BEGIN
       FOREACH role_name IN ARRAY ARRAY['anon', 'authenticated', 'service_role'] LOOP
         IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname = role_name) THEN
-          EXECUTE format('REVOKE ALL ON TABLE public.users, public.sessions, public.progress FROM %I', role_name);
+          EXECUTE format('REVOKE ALL ON TABLE public.users, public.sessions, public.progress, public.password_resets FROM %I', role_name);
         END IF;
       END LOOP;
     END
     $$
   `;
 
-  console.log("[db] RLS actif sur users, sessions et progress ; accès public révoqué.");
+  console.log("[db] RLS actif sur users, sessions, progress et password_resets ; accès public révoqué.");
 }
 
 /**
@@ -103,8 +104,20 @@ export function ensureSchema() {
           updated_at timestamptz NOT NULL DEFAULT now()
         )
       `;
+      // Jetons de réinitialisation : seul le hash est stocké, jamais le lien.
+      await sql`
+        CREATE TABLE IF NOT EXISTS password_resets (
+          token_hash text PRIMARY KEY,
+          user_id uuid NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+          expires_at timestamptz NOT NULL,
+          used_at timestamptz,
+          created_at timestamptz NOT NULL DEFAULT now()
+        )
+      `;
       await sql`CREATE INDEX IF NOT EXISTS sessions_user_idx ON sessions(user_id)`;
       await sql`CREATE INDEX IF NOT EXISTS sessions_expiry_idx ON sessions(expires_at)`;
+      await sql`CREATE INDEX IF NOT EXISTS password_resets_user_idx ON password_resets(user_id)`;
+      await sql`CREATE INDEX IF NOT EXISTS password_resets_expiry_idx ON password_resets(expires_at)`;
 
       // Garde-fous de données appliqués aux nouvelles écritures (NOT VALID
       // laisse intactes les lignes déjà présentes).
@@ -126,6 +139,9 @@ export function ensureSchema() {
             END IF;
             IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'progress_state_object') THEN
               ALTER TABLE public.progress ADD CONSTRAINT progress_state_object CHECK (jsonb_typeof(state) = 'object') NOT VALID;
+            END IF;
+            IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'password_resets_token_hash_len') THEN
+              ALTER TABLE public.password_resets ADD CONSTRAINT password_resets_token_hash_len CHECK (char_length(token_hash) = 64) NOT VALID;
             END IF;
           END
           $$

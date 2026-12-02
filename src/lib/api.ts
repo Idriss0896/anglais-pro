@@ -100,6 +100,20 @@ export function logoutRequest() {
   return request<{ ok: boolean }>("/api/auth/logout", { method: "POST" });
 }
 
+export function forgotPasswordRequest(email: string) {
+  return request<{ ok: boolean; devUrl?: string }>("/api/auth/forgot-password", {
+    method: "POST",
+    body: JSON.stringify({ email }),
+  });
+}
+
+export function resetPasswordRequest(payload: { token: string; password: string }) {
+  return request<{ ok: boolean }>("/api/auth/reset-password", {
+    method: "POST",
+    body: JSON.stringify(payload),
+  });
+}
+
 export function updateProfileRequest(payload: { name?: string | null; avatar?: string | null }) {
   return request<{ user: User }>("/api/profile", {
     method: "PATCH",

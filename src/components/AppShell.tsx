@@ -952,12 +952,66 @@ function SiteFooter({ collapsed }: { collapsed: boolean }) {
   );
 }
 
+/**
+ * Verrouille complètement le défilement du document quand le tiroir est ouvert.
+ * `overflow: hidden` seul ne suffit pas sur iOS et sur Chrome Android quand
+ * `html` a déjà un axe `clip` : on fige donc `body` à la position courante,
+ * puis on la restaure à la fermeture (sans saut visuel).
+ */
+function useScrollLock(locked: boolean) {
+  useEffect(() => {
+    if (!locked) return;
+
+    const scrollY = window.scrollY;
+    const html = document.documentElement;
+    const body = document.body;
+    const previous = {
+      htmlOverflow: html.style.overflow,
+      htmlOverscroll: html.style.overscrollBehavior,
+      bodyOverflow: body.style.overflow,
+      bodyPosition: body.style.position,
+      bodyTop: body.style.top,
+      bodyLeft: body.style.left,
+      bodyRight: body.style.right,
+      bodyWidth: body.style.width,
+      bodyPaddingRight: body.style.paddingRight,
+    };
+
+    // Compense la barre de défilement pour éviter un décalage horizontal.
+    const scrollbar = window.innerWidth - html.clientWidth;
+    if (scrollbar > 0) body.style.paddingRight = `${scrollbar}px`;
+
+    html.style.overflow = "hidden";
+    html.style.overscrollBehavior = "none";
+    body.style.overflow = "hidden";
+    body.style.position = "fixed";
+    body.style.top = `-${scrollY}px`;
+    body.style.left = "0";
+    body.style.right = "0";
+    body.style.width = "100%";
+
+    return () => {
+      html.style.overflow = previous.htmlOverflow;
+      html.style.overscrollBehavior = previous.htmlOverscroll;
+      body.style.overflow = previous.bodyOverflow;
+      body.style.position = previous.bodyPosition;
+      body.style.top = previous.bodyTop;
+      body.style.left = previous.bodyLeft;
+      body.style.right = previous.bodyRight;
+      body.style.width = previous.bodyWidth;
+      body.style.paddingRight = previous.bodyPaddingRight;
+      window.scrollTo(0, scrollY);
+    };
+  }, [locked]);
+}
+
 export function AppShell() {
   const { pathname } = useLocation();
   const scrolled = useScrolled();
   const isDesktop = useIsDesktop();
   useHorizontalLock();
   const [mobileOpen, setMobileOpen] = useState(false);
+  useScrollLock(mobileOpen && !isDesktop);
   const menuButtonRef = useRef<HTMLButtonElement | null>(null);
   const closeButtonRef = useRef<HTMLButtonElement | null>(null);
   const [collapsed, setCollapsed] = useState<boolean>(() => {
@@ -983,8 +1037,6 @@ export function AppShell() {
   useEffect(() => {
     if (!mobileOpen || isDesktop) return;
 
-    const previousOverflow = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
     const previousFocus =
       document.activeElement instanceof HTMLElement ? document.activeElement : null;
     const sidebar = document.getElementById("app-sidebar");
@@ -1021,7 +1073,6 @@ export function AppShell() {
 
     return () => {
       window.cancelAnimationFrame(focusTimer);
-      document.body.style.overflow = previousOverflow;
       window.removeEventListener("keydown", onKeyDown);
       const target =
         previousFocus && previousFocus.isConnected ? previousFocus : menuButtonRef.current;

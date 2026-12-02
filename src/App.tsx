@@ -32,6 +32,7 @@ const loadLesson = () => import("@/features/lesson/LessonPage");
 const loadProgress = () => import("@/features/progress/ProgressPage");
 const loadSettings = () => import("@/features/settings/SettingsPage");
 const loadAuth = () => import("@/features/auth/AuthPage");
+const loadReset = () => import("@/features/auth/ResetPasswordPage");
 const loadProfile = () => import("@/features/profile/ProfilePage");
 
 const HomePage = page("HomePage", loadHome);
@@ -47,6 +48,7 @@ const LessonPage = page("LessonPage", loadLesson);
 const ProgressPage = page("ProgressPage", loadProgress);
 const SettingsPage = page("SettingsPage", loadSettings);
 const AuthPage = page("AuthPage", loadAuth);
+const ResetPasswordPage = page("ResetPasswordPage", loadReset);
 const ProfilePage = page("ProfilePage", loadProfile);
 
 /**
@@ -212,6 +214,7 @@ export default function App() {
             <Routes>
               <Route path="/" element={<Entry />} />
               <Route path="/auth" element={<AuthPage />} />
+              <Route path="/reset-password" element={<ResetPasswordPage />} />
               <Route path="/lesson/:unitId" element={<LessonPage />} />
               <Route path="/practice/session/:mode" element={<PracticeSessionPage />} />
               <Route element={<AppShell />}>

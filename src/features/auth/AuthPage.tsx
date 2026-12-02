@@ -5,9 +5,11 @@ import {
   ArrowLeft,
   ArrowRight,
   Check,
+  CheckCircle2,
   Cloud,
   Eye,
   EyeOff,
+  KeyRound,
   LoaderCircle,
   Lock,
   Mail,
@@ -18,11 +20,11 @@ import {
 import { useAuth } from "@/auth/AuthProvider";
 import { Logo } from "@/components/Logo";
 import { markEnteredApp } from "@/lib/entry";
-import { ApiError, googleStartUrl } from "@/lib/api";
+import { ApiError, forgotPasswordRequest, googleStartUrl } from "@/lib/api";
 import { TOTAL_PHRASES, TOTAL_QUESTIONS, TOTAL_UNITS } from "@/data/overview";
 import { cn, formatNumber } from "@/lib/utils";
 
-type Mode = "login" | "signup";
+type Mode = "login" | "signup" | "forgot";
 
 const googleErrors: Record<string, string> = {
   google_unavailable:
@@ -102,7 +104,12 @@ export function AuthPage() {
   const { user, apiReady, googleEnabled, login, signup } = useAuth();
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
-  const initialMode: Mode = searchParams.get("mode") === "signup" ? "signup" : "login";
+  const initialMode: Mode =
+    searchParams.get("mode") === "signup"
+      ? "signup"
+      : searchParams.get("mode") === "forgot"
+        ? "forgot"
+        : "login";
   const [mode, setMode] = useState<Mode>(initialMode);
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
@@ -110,11 +117,14 @@ export function AuthPage() {
   const [showPassword, setShowPassword] = useState(false);
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [sent, setSent] = useState(false);
+  const [devLink, setDevLink] = useState<string | null>(null);
   // Après une inscription, on passe par le profil pour personnaliser le compte.
   // Une connexion classique ramène directement à l'accueil personnalisé.
   const destination = useRef("/accueil");
 
   const oauthError = searchParams.get("error");
+  const resetDone = searchParams.get("reset") === "1";
   const message = useMemo(() => {
     if (error) return error;
     if (oauthError) return googleErrors[oauthError] ?? "La connexion a échoué.";
@@ -132,7 +142,12 @@ export function AuthPage() {
   function switchMode(next: Mode) {
     setMode(next);
     setError(null);
-    setSearchParams(next === "signup" ? { mode: "signup" } : {}, { replace: true });
+    setSent(false);
+    setDevLink(null);
+    setSearchParams(
+      next === "signup" ? { mode: "signup" } : next === "forgot" ? { mode: "forgot" } : {},
+      { replace: true },
+    );
   }
 
   async function onSubmit(event: FormEvent) {
@@ -146,6 +161,27 @@ export function AuthPage() {
       setError("Saisis une adresse email valide.");
       return;
     }
+
+    if (mode === "forgot") {
+      setPending(true);
+      try {
+        const result = await forgotPasswordRequest(email);
+        setSent(true);
+        setDevLink(result.devUrl ?? null);
+      } catch (caught) {
+        setError(
+          caught instanceof ApiError
+            ? caught.code === "email_not_configured"
+              ? "La récupération par email est momentanément indisponible. Réessaie plus tard."
+              : caught.message
+            : "Une erreur est survenue. Réessaie dans un instant.",
+        );
+      } finally {
+        setPending(false);
+      }
+      return;
+    }
+
     if (password.length < 8) {
       setError("Le mot de passe doit contenir au moins 8 caractères.");
       return;
@@ -171,9 +207,15 @@ export function AuthPage() {
     }
   }
 
-  const title = mode === "login" ? "Content de te revoir" : "Crée ton compte";
-  const subtitle =
-    mode === "login"
+  const isForgot = mode === "forgot";
+  const title = isForgot
+    ? "Mot de passe oublié"
+    : mode === "login"
+      ? "Content de te revoir"
+      : "Crée ton compte";
+  const subtitle = isForgot
+    ? "Indique ton adresse : nous t'envoyons un lien pour choisir un nouveau mot de passe."
+    : mode === "login"
       ? "Retrouve ta progression, ta série et tes expressions favorites."
       : "Ta progression actuelle sera automatiquement rattachée à ton compte.";
 
@@ -291,23 +333,41 @@ export function AuthPage() {
               </p>
             </div>
 
-            <div className="grid grid-cols-2 gap-1 rounded-2xl bg-slate-100 p-1 lg:mt-5">
-              {(["login", "signup"] as Mode[]).map((item) => (
-                <button
-                  key={item}
-                  type="button"
-                  onClick={() => switchMode(item)}
-                  className={cn(
-                    "h-11 rounded-xl text-[12.5px] font-extrabold transition-all",
-                    mode === item
-                      ? "bg-surface text-ink shadow-[0_8px_18px_-10px_rgba(23,22,43,0.4)]"
-                      : "text-slate-500 hover:text-ink",
-                  )}
-                >
-                  {item === "login" ? "Se connecter" : "S'inscrire"}
-                </button>
-              ))}
-            </div>
+            {isForgot ? (
+              <button
+                type="button"
+                onClick={() => switchMode("login")}
+                className="mt-4 inline-flex min-h-11 items-center gap-1.5 rounded-full pr-2 text-[12px] font-extrabold text-brand-strong transition hover:underline"
+              >
+                <ArrowLeft size={14} />
+                Revenir à la connexion
+              </button>
+            ) : (
+              <div className="grid grid-cols-2 gap-1 rounded-2xl bg-slate-100 p-1 lg:mt-5">
+                {(["login", "signup"] as Mode[]).map((item) => (
+                  <button
+                    key={item}
+                    type="button"
+                    onClick={() => switchMode(item)}
+                    className={cn(
+                      "h-11 rounded-xl text-[12.5px] font-extrabold transition-all",
+                      mode === item
+                        ? "bg-surface text-ink shadow-[0_8px_18px_-10px_rgba(23,22,43,0.4)]"
+                        : "text-slate-500 hover:text-ink",
+                    )}
+                  >
+                    {item === "login" ? "Se connecter" : "S'inscrire"}
+                  </button>
+                ))}
+              </div>
+            )}
+
+            {resetDone && !message && (
+              <div className="mt-4 flex items-start gap-2 rounded-2xl bg-emerald-soft p-3 text-[11.5px] font-semibold leading-5 text-emerald-strong ring-1 ring-emerald-strong/20">
+                <CheckCircle2 size={16} className="mt-0.5 shrink-0" />
+                Ton mot de passe a bien été modifié. Connecte-toi avec ton nouveau mot de passe.
+              </div>
+            )}
 
             {!apiReady && (
               <div className="mt-4 flex items-start gap-2 rounded-2xl bg-amber-soft p-3 text-[11.5px] font-semibold leading-5 text-amber-strong ring-1 ring-amber-strong/20">
@@ -324,6 +384,34 @@ export function AuthPage() {
               </div>
             )}
 
+            {isForgot && sent ? (
+              <div className="mt-5 rounded-2xl bg-emerald-soft p-4 ring-1 ring-emerald-strong/20">
+                <div className="flex items-center gap-2 text-emerald-strong">
+                  <CheckCircle2 size={18} className="shrink-0" />
+                  <p className="text-[13px] font-extrabold">Vérifie ta boîte mail</p>
+                </div>
+                <p className="mt-2 text-[11.5px] font-semibold leading-5 text-emerald-strong/90">
+                  Si un compte ANGLO CLUB existe avec <strong>{email}</strong>, un email vient de
+                  partir. Le lien reste valable 45 minutes. Pense à regarder dans les spams.
+                </p>
+                {devLink && (
+                  <a
+                    href={devLink}
+                    className="mt-3 inline-flex min-h-11 items-center break-all text-[11.5px] font-extrabold text-brand-700 underline decoration-brand-300 underline-offset-2"
+                  >
+                    Mode test : ouvrir le lien de réinitialisation
+                  </a>
+                )}
+                <button
+                  type="button"
+                  onClick={() => switchMode("login")}
+                  className="mt-3 flex min-h-11 w-full items-center justify-center gap-1.5 rounded-xl bg-surface text-[12px] font-extrabold text-ink ring-1 ring-line transition hover:bg-surface-soft"
+                >
+                  Revenir à la connexion
+                  <ArrowRight size={14} />
+                </button>
+              </div>
+            ) : (
             <form onSubmit={onSubmit} className="mt-4 space-y-3.5">
               {mode === "signup" && (
                 <Field icon={UserRound} label="Prénom (optionnel)">
@@ -352,27 +440,44 @@ export function AuthPage() {
                 />
               </Field>
 
-              <Field icon={Lock} label="Mot de passe">
-                <input
-                  value={password}
-                  onChange={(event) => setPassword(event.target.value)}
-                  type={showPassword ? "text" : "password"}
-                  autoComplete={mode === "signup" ? "new-password" : "current-password"}
-                  enterKeyHint="go"
-                  required
-                  minLength={8}
-                  placeholder="8 caractères minimum"
-                  className={cn(inputClass, "pr-11")}
-                />
-                <button
-                  type="button"
-                  onClick={() => setShowPassword((value) => !value)}
-                  aria-label={showPassword ? "Masquer le mot de passe" : "Afficher le mot de passe"}
-                  className="absolute right-2 grid h-11 w-11 place-items-center rounded-xl text-slate-400 transition hover:bg-surface hover:text-slate-600"
-                >
-                  {showPassword ? <EyeOff size={17} /> : <Eye size={17} />}
-                </button>
-              </Field>
+              {!isForgot && (
+                <>
+                  <Field icon={Lock} label="Mot de passe">
+                    <input
+                      value={password}
+                      onChange={(event) => setPassword(event.target.value)}
+                      type={showPassword ? "text" : "password"}
+                      autoComplete={mode === "signup" ? "new-password" : "current-password"}
+                      enterKeyHint="go"
+                      required
+                      minLength={8}
+                      placeholder="8 caractères minimum"
+                      className={cn(inputClass, "pr-11")}
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setShowPassword((value) => !value)}
+                      aria-label={showPassword ? "Masquer le mot de passe" : "Afficher le mot de passe"}
+                      className="absolute right-2 grid h-11 w-11 place-items-center rounded-xl text-slate-400 transition hover:bg-surface hover:text-slate-600"
+                    >
+                      {showPassword ? <EyeOff size={17} /> : <Eye size={17} />}
+                    </button>
+                  </Field>
+
+                  {mode === "login" && (
+                    <div className="flex justify-end">
+                      <button
+                        type="button"
+                        onClick={() => switchMode("forgot")}
+                        className="inline-flex min-h-11 items-center gap-1.5 rounded-xl px-1 text-[11.5px] font-extrabold text-brand-strong transition hover:underline"
+                      >
+                        <KeyRound size={13} />
+                        Mot de passe oublié ?
+                      </button>
+                    </div>
+                  )}
+                </>
+              )}
 
               {mode === "signup" && password.length > 0 && (
                 <div className="rounded-2xl bg-surface-soft p-3 ring-1 ring-line">
@@ -404,47 +509,52 @@ export function AuthPage() {
                 className="btn-shine inline-flex h-12 w-full items-center justify-center gap-2 rounded-2xl bg-brand-500 text-[14px] font-extrabold text-white shadow-[0_18px_36px_-18px_rgba(90,69,232,0.95)] transition hover:-translate-y-0.5 disabled:pointer-events-none disabled:opacity-50"
               >
                 {pending ? <LoaderCircle size={18} className="animate-spin" /> : null}
-                {mode === "login" ? "Se connecter" : "Créer mon compte"}
+                {isForgot ? "Envoyer le lien" : mode === "login" ? "Se connecter" : "Créer mon compte"}
                 {!pending && <ArrowRight size={16} />}
               </button>
             </form>
-
-            <div className="my-4 flex items-center gap-3">
-              <span className="h-px flex-1 bg-slate-200" />
-              <span className="text-[10px] font-extrabold uppercase tracking-[0.14em] text-slate-400">
-                ou
-              </span>
-              <span className="h-px flex-1 bg-slate-200" />
-            </div>
-
-            {googleEnabled ? (
-              <a
-                href={googleStartUrl()}
-                className="inline-flex h-12 w-full items-center justify-center gap-2.5 rounded-2xl bg-surface text-[13.5px] font-extrabold text-ink ring-1 ring-line transition hover:-translate-y-0.5 hover:bg-surface-soft hover:ring-slate-300"
-              >
-                <GoogleMark />
-                Continuer avec Google
-              </a>
-            ) : (
-              <button
-                type="button"
-                disabled
-                title="La connexion Google sera activée très bientôt."
-                className="inline-flex h-12 w-full items-center justify-center gap-2.5 rounded-2xl bg-surface-soft text-[13.5px] font-extrabold text-slate-400 ring-1 ring-line"
-              >
-                <GoogleMark />
-                Google bientôt disponible
-              </button>
             )}
 
-            <Link
-              to="/"
-              onClick={() => markEnteredApp()}
-              className="mt-4 flex min-h-11 items-center justify-center gap-1.5 text-[11.5px] font-bold text-slate-500 transition hover:text-ink"
-            >
-              Continuer sans compte
-              <ArrowRight size={13} />
-            </Link>
+            {!isForgot && (
+              <>
+                <div className="my-4 flex items-center gap-3">
+                  <span className="h-px flex-1 bg-slate-200" />
+                  <span className="text-[10px] font-extrabold uppercase tracking-[0.14em] text-slate-400">
+                    ou
+                  </span>
+                  <span className="h-px flex-1 bg-slate-200" />
+                </div>
+
+                {googleEnabled ? (
+                  <a
+                    href={googleStartUrl()}
+                    className="inline-flex h-12 w-full items-center justify-center gap-2.5 rounded-2xl bg-surface text-[13.5px] font-extrabold text-ink ring-1 ring-line transition hover:-translate-y-0.5 hover:bg-surface-soft hover:ring-slate-300"
+                  >
+                    <GoogleMark />
+                    Continuer avec Google
+                  </a>
+                ) : (
+                  <button
+                    type="button"
+                    disabled
+                    title="La connexion Google sera activée très bientôt."
+                    className="inline-flex h-12 w-full items-center justify-center gap-2.5 rounded-2xl bg-surface-soft text-[13.5px] font-extrabold text-slate-400 ring-1 ring-line"
+                  >
+                    <GoogleMark />
+                    Google bientôt disponible
+                  </button>
+                )}
+
+                <Link
+                  to="/"
+                  onClick={() => markEnteredApp()}
+                  className="mt-4 flex min-h-11 items-center justify-center gap-1.5 text-[11.5px] font-bold text-slate-500 transition hover:text-ink"
+                >
+                  Continuer sans compte
+                  <ArrowRight size={13} />
+                </Link>
+              </>
+            )}
 
             <div className="mt-4 flex items-center justify-center gap-3 border-t border-line pt-3 text-[10px] font-bold text-slate-400">
               <span className="inline-flex items-center gap-1.5">

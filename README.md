@@ -78,16 +78,17 @@ Une application web **mobile-first** pensée pour les francophones qui veulent p
 L'application fonctionne **sans compte**. Dès la première leçon, une invitation discrète propose de créer un compte pour synchroniser la progression.
 
 - **Inscription email** : mot de passe haché avec `scrypt`, session dans un cookie `HttpOnly` / `SameSite=Lax` de 14 jours, plafonnée à 10 sessions actives par compte.
+- **Mot de passe oublié** : lien à usage unique envoyé par email (valable 45 minutes, stocké uniquement sous forme de hash). Après réinitialisation, toutes les sessions du compte sont fermées. L'envoi nécessite `BREVO_API_KEY` + `BREVO_SENDER` (ou `RESEND_API_KEY` + `RESEND_FROM`) ; sans fournisseur configuré, l'endpoint répond proprement `503 email_not_configured`.
 - **Google** : active le fournisseur en renseignant `GOOGLE_CLIENT_ID` et `GOOGLE_CLIENT_SECRET` sur Vercel, avec l'URI de redirection `https://<domaine>/api/auth/google/callback`. Le flux utilise PKCE (S256) et un cookie `state` à usage unique.
 - **Photo** : redimensionnée et compressée en 256×256 dans le navigateur, puis stockée dans Postgres.
 - **Progression** : fusionnée à la connexion (aucune perte des données invité), puis synchronisée avec un debounce.
-- **Tables créées automatiquement** au premier appel : `users`, `sessions`, `progress`.
+- **Tables créées automatiquement** au premier appel : `users`, `sessions`, `progress`, `password_resets`.
 
 ### Défense en profondeur
 
 | Couche | Mesure |
 | --- | --- |
-| Base de données | RLS activé sur `users`, `sessions` et `progress`, aucune politique permissive : seul le rôle propriétaire (l'API) peut lire. `PUBLIC` et les rôles `anon` / `authenticated` sont révoqués. Les contraintes vérifient l'email en minuscules, la longueur des jetons et la forme JSON de la progression. |
+| Base de données | RLS activé sur `users`, `sessions`, `progress` et `password_resets`, aucune politique permissive : seul le rôle propriétaire (l'API) peut lire. `PUBLIC` et les rôles `anon` / `authenticated` sont révoqués. Les contraintes vérifient l'email en minuscules, la longueur des jetons et la forme JSON de la progression. |
 | Requêtes | Chaque lecture/écriture est filtrée par `user_id` issu de la session serveur — aucun identifiant utilisateur n'est accepté depuis le client. |
 | Sessions | Jeton aléatoire de 32 octets, stocké uniquement sous forme de hash SHA-256, cookie `HttpOnly`, `Secure`, `SameSite=Lax`, expiration 14 jours et purge opportuniste. |
 | Mots de passe | `scrypt` (N=16384, r=8, p=1), sel aléatoire, comparaison à temps constant, hash factice pour les emails inconnus (anti-énumération). |

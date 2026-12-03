@@ -79,6 +79,8 @@ L'application fonctionne **sans compte**. Dès la première leçon, une invitati
 
 - **Inscription email** : mot de passe haché avec `scrypt`, session dans un cookie `HttpOnly` / `SameSite=Lax` de 14 jours, plafonnée à 10 sessions actives par compte.
 - **Mot de passe oublié** : code à 6 chiffres envoyé par email via Neon Auth (déjà provisionné, aucune clé SMTP requise) et valable 10 minutes. Si `BREVO_API_KEY` + `BREVO_SENDER` (ou `RESEND_API_KEY` + `RESEND_FROM`) sont renseignés, l'application envoie à la place un lien à usage unique valable 45 minutes. Après réinitialisation, toutes les sessions du compte sont fermées.
+- **Changement d'email** : double opt-in. Un code à 6 chiffres est envoyé à la nouvelle adresse et l'ancienne reste active tant qu'il n'est pas confirmé. La confirmation applique la nouvelle adresse et ferme toutes les autres sessions.
+- **Changement de mot de passe** : le mot de passe actuel est exigé ; après validation, toutes les autres sessions sont révoquées et l'appareil courant reçoit un nouveau cookie.
 - **Google** : active le fournisseur en renseignant `GOOGLE_CLIENT_ID` et `GOOGLE_CLIENT_SECRET` sur Vercel, avec l'URI de redirection `https://<domaine>/api/auth/google/callback`. Le flux utilise PKCE (S256) et un cookie `state` à usage unique.
 - **Photo** : redimensionnée et compressée en 256×256 dans le navigateur, puis stockée dans Postgres.
 - **Progression** : fusionnée à la connexion (aucune perte des données invité), puis synchronisée avec un debounce.

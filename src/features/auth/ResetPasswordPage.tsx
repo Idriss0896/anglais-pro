@@ -10,6 +10,7 @@ import {
   KeyRound,
   LoaderCircle,
   Lock,
+  Mail,
   ShieldCheck,
 } from "@/lib/icons";
 import { Logo } from "@/components/Logo";
@@ -19,10 +20,20 @@ import { cn } from "@/lib/utils";
 const inputClass =
   "h-12 w-full rounded-2xl bg-surface-soft pl-10 pr-12 text-[13.5px] font-semibold text-ink outline-none ring-1 ring-line transition placeholder:font-medium placeholder:text-slate-400 focus:bg-surface focus:ring-2 focus:ring-brand-400";
 
+const TOKEN_PATTERN = /^[A-Za-z0-9_-]{43}$/;
+const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
+
 export function ResetPasswordPage() {
   const [searchParams] = useSearchParams();
   const navigate = useNavigate();
   const token = searchParams.get("token")?.trim() ?? "";
+  const paramEmail = searchParams.get("email")?.trim() ?? "";
+  // Sans jeton, un email dans l'URL active le parcours par code à 6 chiffres.
+  const codeMode = !token && EMAIL_PATTERN.test(paramEmail);
+  const invalidLink = !codeMode && !TOKEN_PATTERN.test(token);
+
+  const [email, setEmail] = useState(paramEmail);
+  const [code, setCode] = useState("");
   const [password, setPassword] = useState("");
   const [confirm, setConfirm] = useState("");
   const [showPassword, setShowPassword] = useState(false);
@@ -33,6 +44,10 @@ export function ResetPasswordPage() {
   async function onSubmit(event: FormEvent) {
     event.preventDefault();
     setError(null);
+    if (codeMode && !/^\d{6}$/.test(code.trim())) {
+      setError("Saisis le code à 6 chiffres reçu par email.");
+      return;
+    }
     if (password.length < 8) {
       setError("Le mot de passe doit contenir au moins 8 caractères.");
       return;
@@ -43,7 +58,11 @@ export function ResetPasswordPage() {
     }
     setPending(true);
     try {
-      await resetPasswordRequest({ token, password });
+      if (codeMode) {
+        await resetPasswordRequest({ email: email.trim(), code: code.trim(), password });
+      } else {
+        await resetPasswordRequest({ token, password });
+      }
       setDone(true);
     } catch (caught) {
       setError(
@@ -55,8 +74,6 @@ export function ResetPasswordPage() {
       setPending(false);
     }
   }
-
-  const invalidLink = !/^[A-Za-z0-9_-]{43}$/.test(token);
 
   return (
     <div className="relative grid min-h-dvh place-items-center overflow-hidden bg-[#0a0820] px-4 py-8 text-white">
@@ -113,14 +130,14 @@ export function ResetPasswordPage() {
                 Ce lien n'est pas valide
               </h1>
               <p className="mt-2 text-[12.5px] font-medium leading-6 text-slate-500">
-                Il manque le code de réinitialisation. Demande un nouveau lien : il reste valable
-                45 minutes.
+                Il manque le code de réinitialisation. Demande un nouveau code : il reste valable
+                10 minutes.
               </p>
               <Link
                 to="/auth?mode=forgot"
                 className="btn-shine mt-6 inline-flex h-12 w-full items-center justify-center gap-2 rounded-2xl bg-brand-500 text-[14px] font-extrabold text-white shadow-[0_18px_36px_-18px_rgba(90,69,232,0.95)] transition hover:-translate-y-0.5"
               >
-                Demander un nouveau lien
+                Demander un nouveau code
                 <ArrowRight size={16} />
               </Link>
             </div>
@@ -133,8 +150,9 @@ export function ResetPasswordPage() {
                 Choisis un nouveau mot de passe
               </h1>
               <p className="mt-2 text-[12.5px] font-medium leading-6 text-slate-500">
-                Utilise au moins 8 caractères, dont une lettre et un chiffre. Ce lien expire dans
-                45 minutes.
+                {codeMode
+                  ? "Saisis le code à 6 chiffres reçu par email, puis ton nouveau mot de passe. Le code expire dans 10 minutes."
+                  : "Utilise au moins 8 caractères, dont une lettre et un chiffre. Ce lien expire dans 45 minutes."}
               </p>
 
               {error && (
@@ -145,6 +163,59 @@ export function ResetPasswordPage() {
               )}
 
               <form onSubmit={onSubmit} className="mt-4 space-y-3.5">
+                {codeMode && (
+                  <>
+                    <label className="block">
+                      <span className="mb-1.5 block text-[10.5px] font-extrabold uppercase tracking-[0.12em] text-slate-500">
+                        Adresse email
+                      </span>
+                      <span className="relative flex items-center">
+                        <Mail
+                          size={17}
+                          className="pointer-events-none absolute left-3.5 text-slate-400"
+                        />
+                        <input
+                          value={email}
+                          onChange={(event) => setEmail(event.target.value)}
+                          type="email"
+                          inputMode="email"
+                          autoComplete="email"
+                          enterKeyHint="next"
+                          required
+                          placeholder="toi@exemple.com"
+                          className={inputClass}
+                        />
+                      </span>
+                    </label>
+
+                    <label className="block">
+                      <span className="mb-1.5 block text-[10.5px] font-extrabold uppercase tracking-[0.12em] text-slate-500">
+                        Code reçu par email
+                      </span>
+                      <span className="relative flex items-center">
+                        <KeyRound
+                          size={17}
+                          className="pointer-events-none absolute left-3.5 text-slate-400"
+                        />
+                        <input
+                          value={code}
+                          onChange={(event) =>
+                            setCode(event.target.value.replace(/\D/g, "").slice(0, 6))
+                          }
+                          type="text"
+                          inputMode="numeric"
+                          autoComplete="one-time-code"
+                          enterKeyHint="next"
+                          required
+                          maxLength={6}
+                          placeholder="123456"
+                          className={cn(inputClass, "tracking-[0.4em]")}
+                        />
+                      </span>
+                    </label>
+                  </>
+                )}
+
                 <label className="block">
                   <span className="mb-1.5 block text-[10.5px] font-extrabold uppercase tracking-[0.12em] text-slate-500">
                     Nouveau mot de passe
@@ -206,15 +277,18 @@ export function ResetPasswordPage() {
 
               <div className="mt-4 flex items-center justify-center gap-1.5 text-[10.5px] font-bold text-slate-400">
                 <ShieldCheck size={12} className="text-emerald-strong" />
-                Lien à usage unique, session sécurisée.
+                Code à usage unique, session sécurisée.
               </div>
             </>
           )}
         </div>
 
         <p className="mt-5 text-center text-[11.5px] font-semibold text-indigo-100/60">
-          Un souci avec le lien ?{" "}
-          <Link to="/auth?mode=forgot" className="inline-flex min-h-11 items-center font-extrabold text-white underline underline-offset-2">
+          {codeMode ? "Code non reçu ?" : "Un souci avec le lien ?"}{" "}
+          <Link
+            to="/auth?mode=forgot"
+            className="inline-flex min-h-11 items-center font-extrabold text-white underline underline-offset-2"
+          >
             Demande-en un nouveau
           </Link>
         </p>

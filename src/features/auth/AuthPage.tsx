@@ -166,6 +166,11 @@ export function AuthPage() {
       setPending(true);
       try {
         const result = await forgotPasswordRequest(email);
+        if (result.method === "code" && !result.devUrl) {
+          // Le code à 6 chiffres est saisi sur la page de réinitialisation.
+          navigate(`/reset-password?email=${encodeURIComponent(email)}`);
+          return;
+        }
         setSent(true);
         setDevLink(result.devUrl ?? null);
       } catch (caught) {
@@ -212,7 +217,7 @@ export function AuthPage() {
       ? "Content de te revoir"
       : "Crée ton compte";
   const subtitle = isForgot
-    ? "Indique ton adresse : nous t'envoyons un lien pour choisir un nouveau mot de passe."
+    ? "Indique ton adresse : nous t'envoyons un code pour choisir un nouveau mot de passe."
     : mode === "login"
       ? "Retrouve ta progression, ta série et tes expressions favorites."
       : "Ta progression actuelle sera automatiquement rattachée à ton compte.";
@@ -507,7 +512,7 @@ export function AuthPage() {
                 className="btn-shine inline-flex h-12 w-full items-center justify-center gap-2 rounded-2xl bg-brand-500 text-[14px] font-extrabold text-white shadow-[0_18px_36px_-18px_rgba(90,69,232,0.95)] transition hover:-translate-y-0.5 disabled:pointer-events-none disabled:opacity-50"
               >
                 {pending ? <LoaderCircle size={18} className="animate-spin" /> : null}
-                {isForgot ? "Envoyer le lien" : mode === "login" ? "Se connecter" : "Créer mon compte"}
+                {isForgot ? "Recevoir le code" : mode === "login" ? "Se connecter" : "Créer mon compte"}
                 {!pending && <ArrowRight size={16} />}
               </button>
             </form>

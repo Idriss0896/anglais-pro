@@ -100,14 +100,24 @@ export function logoutRequest() {
   return request<{ ok: boolean }>("/api/auth/logout", { method: "POST" });
 }
 
+export interface ForgotPasswordResult {
+  ok: boolean;
+  /** `email` : lien de réinitialisation ; `code` : code à 6 chiffres. */
+  method?: "email" | "code";
+  minutes?: number;
+  devUrl?: string;
+}
+
 export function forgotPasswordRequest(email: string) {
-  return request<{ ok: boolean; devUrl?: string }>("/api/auth/forgot-password", {
+  return request<ForgotPasswordResult>("/api/auth/forgot-password", {
     method: "POST",
     body: JSON.stringify({ email }),
   });
 }
 
-export function resetPasswordRequest(payload: { token: string; password: string }) {
+export function resetPasswordRequest(
+  payload: { token: string; password: string } | { email: string; code: string; password: string },
+) {
   return request<{ ok: boolean }>("/api/auth/reset-password", {
     method: "POST",
     body: JSON.stringify(payload),

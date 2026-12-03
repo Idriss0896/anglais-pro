@@ -105,15 +105,19 @@ export function ensureSchema() {
         )
       `;
       // Jetons de réinitialisation : seul le hash est stocké, jamais le lien.
+      // `kind = 'code'` marque un code à 6 chiffres émis (utilisé une seule fois
+      // pour empêcher le rejeu, même si le fournisseur le tolère).
       await sql`
         CREATE TABLE IF NOT EXISTS password_resets (
           token_hash text PRIMARY KEY,
           user_id uuid NOT NULL REFERENCES users(id) ON DELETE CASCADE,
           expires_at timestamptz NOT NULL,
           used_at timestamptz,
+          kind text NOT NULL DEFAULT 'link',
           created_at timestamptz NOT NULL DEFAULT now()
         )
       `;
+      await sql`ALTER TABLE password_resets ADD COLUMN IF NOT EXISTS kind text NOT NULL DEFAULT 'link'`;
       await sql`CREATE INDEX IF NOT EXISTS sessions_user_idx ON sessions(user_id)`;
       await sql`CREATE INDEX IF NOT EXISTS sessions_expiry_idx ON sessions(expires_at)`;
       await sql`CREATE INDEX IF NOT EXISTS password_resets_user_idx ON password_resets(user_id)`;
@@ -142,6 +146,9 @@ export function ensureSchema() {
             END IF;
             IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'password_resets_token_hash_len') THEN
               ALTER TABLE public.password_resets ADD CONSTRAINT password_resets_token_hash_len CHECK (char_length(token_hash) = 64) NOT VALID;
+            END IF;
+            IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'password_resets_kind_allowed') THEN
+              ALTER TABLE public.password_resets ADD CONSTRAINT password_resets_kind_allowed CHECK (kind IN ('link', 'code')) NOT VALID;
             END IF;
           END
           $$

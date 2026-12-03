@@ -86,6 +86,18 @@ export default async function handler(req, res) {
       } else {
         try {
           await sendResetCode({ req, email: user.email, name: user.name, origin });
+          // Une seule demande de code active : le rejeu d'un code déjà utilisé
+          // est bloqué côté application (voir reset-password).
+          await sql`DELETE FROM password_resets WHERE user_id = ${user.id} AND used_at IS NULL AND kind = 'code'`;
+          await sql`
+            INSERT INTO password_resets (token_hash, user_id, expires_at, kind)
+            VALUES (
+              ${hashToken(randomBytes(32).toString("base64url"))},
+              ${user.id},
+              ${new Date(Date.now() + minutes * 60 * 1000).toISOString()},
+              'code'
+            )
+          `;
         } catch (error) {
           console.error("[forgot-password] code impossible", error);
           return fail(

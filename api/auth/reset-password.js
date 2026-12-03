@@ -82,6 +82,27 @@ export default async function handler(req, res) {
       if (!user || !user.password_hash) {
         return fail(res, 400, "invalid_code", INVALID_CODE);
       }
+
+      // Le fournisseur peut accepter plusieurs fois le même code : on consomme
+      // ici la demande correspondante en une seule requête atomique.
+      const consumed = await sql`
+        UPDATE password_resets
+        SET used_at = now()
+        WHERE id = (
+          SELECT id FROM password_resets
+          WHERE user_id = ${user.id}
+            AND used_at IS NULL
+            AND kind = 'code'
+            AND expires_at > now()
+          ORDER BY created_at DESC
+          LIMIT 1
+          FOR UPDATE SKIP LOCKED
+        )
+        RETURNING id
+      `;
+      if (consumed.length === 0) {
+        return fail(res, 400, "invalid_code", INVALID_CODE);
+      }
       userId = user.id;
     } else {
       const tokenHash = hashToken(token);

@@ -88,8 +88,8 @@ export default async function handler(req, res) {
       const consumed = await sql`
         UPDATE password_resets
         SET used_at = now()
-        WHERE id = (
-          SELECT id FROM password_resets
+        WHERE token_hash = (
+          SELECT token_hash FROM password_resets
           WHERE user_id = ${user.id}
             AND used_at IS NULL
             AND kind = 'code'
@@ -98,7 +98,7 @@ export default async function handler(req, res) {
           LIMIT 1
           FOR UPDATE SKIP LOCKED
         )
-        RETURNING id
+        RETURNING token_hash
       `;
       if (consumed.length === 0) {
         return fail(res, 400, "invalid_code", INVALID_CODE);

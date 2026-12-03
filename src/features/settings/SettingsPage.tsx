@@ -111,7 +111,7 @@ function Row({
 }
 
 export function SettingsPage() {
-  const { user, apiReady, logout, updateAccount } = useAuth();
+  const { user, apiReady, logout, updateAccount, verifyEmailChange } = useAuth();
   const theme = useSettingsStore((state) => state.theme);
   const audio = useSettingsStore((state) => state.audio);
   const setTheme = useSettingsStore((state) => state.setTheme);
@@ -134,6 +134,9 @@ export function SettingsPage() {
   const [accountMessage, setAccountMessage] = useState<string | null>(null);
   const [accountError, setAccountError] = useState<string | null>(null);
   const [accountPending, setAccountPending] = useState(false);
+  const [pendingEmail, setPendingEmail] = useState<string | null>(null);
+  const [emailCode, setEmailCode] = useState("");
+  const [codePending, setCodePending] = useState(false);
 
   useEffect(() => {
     setEmail(user?.email ?? "");
@@ -156,19 +159,50 @@ export function SettingsPage() {
       return;
     }
     setAccountPending(true);
+    const changingPassword = newPassword.length > 0;
     try {
-      await updateAccount({
+      const result = await updateAccount({
         currentPassword,
         email: email.trim(),
         newPassword: newPassword || undefined,
       });
       setCurrentPassword("");
       setNewPassword("");
-      setAccountMessage("Tes informations de connexion ont été mises à jour.");
+      if (result.pendingEmail) {
+        setPendingEmail(result.pendingEmail);
+        setEmailCode("");
+        setAccountMessage(`Un code vient d'être envoyé à ${result.pendingEmail}. Saisis-le pour confirmer ta nouvelle adresse.`);
+      } else {
+        setAccountMessage(
+          changingPassword
+            ? "Mot de passe mis à jour. Les autres appareils ont été déconnectés."
+            : "Tes informations de connexion ont été mises à jour.",
+        );
+      }
     } catch (caught) {
       setAccountError(caught instanceof Error ? caught.message : "Impossible d'enregistrer ces changements.");
     } finally {
       setAccountPending(false);
+    }
+  }
+
+  async function confirmEmailChange() {
+    setAccountMessage(null);
+    setAccountError(null);
+    if (!/^\d{6}$/.test(emailCode.trim())) {
+      setAccountError("Saisis le code à 6 chiffres reçu par email.");
+      return;
+    }
+    setCodePending(true);
+    try {
+      await verifyEmailChange(emailCode.trim());
+      setPendingEmail(null);
+      setEmailCode("");
+      setAccountMessage("Adresse email confirmée. Les autres appareils ont été déconnectés.");
+    } catch (caught) {
+      setAccountError(caught instanceof Error ? caught.message : "Impossible de confirmer cette adresse.");
+    } finally {
+      setCodePending(false);
     }
   }
 
@@ -412,6 +446,31 @@ export function SettingsPage() {
                 <input value={email} onChange={(event) => setEmail(event.target.value)} type="email" autoComplete="email" className="h-11 w-full rounded-2xl bg-surface-soft pl-10 pr-3.5 text-[13px] font-semibold text-ink outline-none ring-1 ring-line transition focus:bg-surface focus:ring-2 focus:ring-brand-400" />
               </span>
             </label>
+            {pendingEmail && (
+              <div className="rounded-2xl bg-brand-soft/70 p-3.5 ring-1 ring-brand-strong/15">
+                <p className="text-[11.5px] font-bold leading-5 text-ink">
+                  Confirme ta nouvelle adresse :{" "}
+                  <span className="text-brand-strong">{pendingEmail}</span>
+                </p>
+                <p className="mt-0.5 text-[10.5px] font-medium leading-4 text-slate-500">
+                  Le code expire dans 10 minutes. L'ancienne adresse reste active en attendant.
+                </p>
+                <div className="mt-2.5 flex gap-2">
+                  <input
+                    value={emailCode}
+                    onChange={(event) => setEmailCode(event.target.value.replace(/\D/g, "").slice(0, 6))}
+                    inputMode="numeric"
+                    autoComplete="one-time-code"
+                    placeholder="000000"
+                    aria-label="Code de confirmation reçu par email"
+                    className="h-11 min-w-0 flex-1 rounded-2xl bg-surface px-3.5 text-[13px] font-extrabold tracking-[0.3em] text-ink outline-none ring-1 ring-line transition focus:ring-2 focus:ring-brand-400"
+                  />
+                  <Button variant="primary" size="sm" onClick={() => void confirmEmailChange()} disabled={codePending}>
+                    {codePending ? "Vérification…" : "Confirmer"}
+                  </Button>
+                </div>
+              </div>
+            )}
             <div className="grid gap-3 sm:grid-cols-2">
               <label className="block">
                 <span className="mb-1.5 block text-[10.5px] font-extrabold uppercase tracking-[0.12em] text-slate-500">Mot de passe actuel</span>

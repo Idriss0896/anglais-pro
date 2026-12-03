@@ -13,8 +13,8 @@ export function isOtpConfigured() {
   return Boolean(BASE_URL);
 }
 
-function emailForOtp(email) {
-  return { email, type: "forget-password" };
+function emailForOtp(email, type) {
+  return { email, type };
 }
 
 async function post(path, body, origin) {
@@ -61,7 +61,35 @@ export async function sendResetCode({ req, email, name, origin }) {
     });
   }
   await ensureAuthUser({ email, name, origin });
-  const { response, data } = await post("/email-otp/send-verification-otp", emailForOtp(email), origin);
+  const { response, data } = await post(
+    "/email-otp/send-verification-otp",
+    emailForOtp(email, "forget-password"),
+    origin,
+  );
+  if (!response.ok) {
+    throw Object.assign(new Error(`otp_send_failed:${response.status}:${data?.code || ""}`), {
+      status: 502,
+    });
+  }
+}
+
+/**
+ * Envoie un code de vérification à une nouvelle adresse email. Le type
+ * `email-verification` ne crée aucun compte : il prouve simplement que la
+ * boîte appartient bien à la personne connectée.
+ */
+export async function sendEmailChangeCode({ email, origin }) {
+  if (!BASE_URL) {
+    throw Object.assign(new Error("Le service de code n'est pas configuré."), {
+      code: "otp_not_configured",
+      status: 503,
+    });
+  }
+  const { response, data } = await post(
+    "/email-otp/send-verification-otp",
+    emailForOtp(email, "email-verification"),
+    origin,
+  );
   if (!response.ok) {
     throw Object.assign(new Error(`otp_send_failed:${response.status}:${data?.code || ""}`), {
       status: 502,
@@ -80,6 +108,26 @@ export async function checkResetCode({ email, code, origin }) {
   const { response, data } = await post(
     "/email-otp/check-verification-otp",
     { email, otp: code, type: "forget-password" },
+    origin,
+  );
+  if (response.ok && data?.success) return true;
+  if (response.status === 400 && /INVALID_OTP/i.test(String(data?.code))) return false;
+  throw Object.assign(new Error(`otp_check_failed:${response.status}:${data?.code || ""}`), {
+    status: 502,
+  });
+}
+
+/** Vérifie le code envoyé à la nouvelle adresse lors d'un changement d'email. */
+export async function checkEmailChangeCode({ email, code, origin }) {
+  if (!BASE_URL) {
+    throw Object.assign(new Error("Le service de code n'est pas configuré."), {
+      code: "otp_not_configured",
+      status: 503,
+    });
+  }
+  const { response, data } = await post(
+    "/email-otp/check-verification-otp",
+    { email, otp: code, type: "email-verification" },
     origin,
   );
   if (response.ok && data?.success) return true;

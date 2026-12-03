@@ -19,6 +19,7 @@ import {
   signupRequest,
   updateAccountRequest,
   updateProfileRequest,
+  verifyEmailChangeRequest,
   type User,
 } from "@/lib/api";
 import { mergeProgress } from "@/lib/progressSync";
@@ -35,7 +36,11 @@ interface AuthContextValue {
   login: (email: string, password: string) => Promise<User>;
   logout: () => Promise<void>;
   updateProfile: (patch: { name?: string | null; avatar?: string | null }) => Promise<User>;
-  updateAccount: (patch: { currentPassword: string; email?: string; newPassword?: string }) => Promise<User>;
+  updateAccount: (patch: { currentPassword: string; email?: string; newPassword?: string }) => Promise<{
+    user: User;
+    pendingEmail: string | null;
+  }>;
+  verifyEmailChange: (code: string) => Promise<User>;
   refresh: () => Promise<void>;
 }
 
@@ -184,10 +189,17 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       const result = await updateAccountRequest(patch);
       setUser(result.user);
       userRef.current = result.user;
-      return result.user;
+      return { user: result.user, pendingEmail: result.pendingEmail ?? null };
     },
     [],
   );
+
+  const verifyEmailChange = useCallback(async (code: string) => {
+    const result = await verifyEmailChangeRequest({ code });
+    setUser(result.user);
+    userRef.current = result.user;
+    return result.user;
+  }, []);
 
   const refresh = useCallback(async () => {
     try {
@@ -213,9 +225,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       logout,
       updateProfile,
       updateAccount,
+      verifyEmailChange,
       refresh,
     }),
-    [user, loading, apiReady, googleEnabled, signup, login, logout, updateProfile, updateAccount, refresh],
+    [user, loading, apiReady, googleEnabled, signup, login, logout, updateProfile, updateAccount, verifyEmailChange, refresh],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

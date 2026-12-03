@@ -733,24 +733,29 @@ function OfflineBanner() {
 function MobileHeader({
   onOpenMenu,
   open,
+  scrolled,
   menuButtonRef,
 }: {
   onOpenMenu: () => void;
   open: boolean;
+  scrolled: boolean;
   menuButtonRef: RefObject<HTMLButtonElement | null>;
 }) {
   const xp = useProgressStore((state) => state.xp);
   const streak = useProgressStore((state) => state.streak);
 
   return (
-    <header className="safe-top-mobile sticky top-0 z-30 px-4 pt-3 lg:hidden">
+    <header className={cn("safe-top-mobile sticky top-0 z-30 px-4 lg:hidden", scrolled ? "pt-2" : "pt-3")}>
       <div
         className={cn(
-          "rounded-[24px] px-2.5 py-2 ring-1 ring-white/15 shadow-[0_18px_40px_-22px_rgba(59,24,120,0.9)]",
+          "rounded-[24px] px-2.5 ring-1 ring-white/15 transition-all duration-300",
+          scrolled
+            ? "py-1.5 shadow-[0_12px_28px_-20px_rgba(59,24,120,0.9)]"
+            : "py-2 shadow-[0_18px_40px_-22px_rgba(59,24,120,0.9)]",
           SHELL,
         )}
       >
-        <div className="flex h-12 items-center gap-2">
+        <div className={cn("flex items-center gap-2 transition-[height] duration-300", scrolled ? "h-10" : "h-12")}>
           <button
             ref={menuButtonRef}
             type="button"
@@ -776,33 +781,44 @@ function MobileHeader({
           </div>
         </div>
 
-        <div className="flex items-center gap-1.5 pb-1 pt-1.5">
-          <QuickSearch variant="mobile" className="min-w-0 flex-1" />
+        <div
+          aria-hidden={scrolled}
+          inert={scrolled}
+          className={cn(
+            "grid transition-all duration-300",
+            scrolled ? "grid-rows-[0fr] opacity-0" : "grid-rows-[1fr] opacity-100",
+          )}
+        >
+          <div className="overflow-hidden">
+            <div className="flex items-center gap-1.5 pb-1 pt-1.5">
+              <QuickSearch variant="mobile" className="min-w-0 flex-1" />
 
-          <HeaderStat
-            compact
-            icon={<MaterialIcon name="local_fire_department" size={14} filled />}
-            tone="amber"
-            label="Série"
-            value={`${streak} j`}
-            title={`Série de ${streak} ${plural(streak, "jour", "jours")}`}
-            to="/progress"
-          />
+              <HeaderStat
+                compact
+                icon={<MaterialIcon name="local_fire_department" size={14} filled />}
+                tone="amber"
+                label="Série"
+                value={`${streak} j`}
+                title={`Série de ${streak} ${plural(streak, "jour", "jours")}`}
+                to="/progress"
+              />
 
-          <HeaderStat
-            compact
-            icon={<MaterialIcon name="diamond" size={13} filled />}
-            tone="violet"
-            label="Points"
-            content={
-              <>
-                {formatNumber(xp)}
-                <span className="hidden min-[380px]:inline"> XP</span>
-              </>
-            }
-            title={`${formatNumber(xp)} points d'expérience`}
-            to="/progress"
-          />
+              <HeaderStat
+                compact
+                icon={<MaterialIcon name="diamond" size={13} filled />}
+                tone="violet"
+                label="Points"
+                content={
+                  <>
+                    {formatNumber(xp)}
+                    <span className="hidden min-[380px]:inline"> XP</span>
+                  </>
+                }
+                title={`${formatNumber(xp)} points d'expérience`}
+                to="/progress"
+              />
+            </div>
+          </div>
         </div>
       </div>
     </header>
@@ -1119,6 +1135,7 @@ export function AppShell() {
       <MobileHeader
         onOpenMenu={() => setMobileOpen(true)}
         open={mobileOpen}
+        scrolled={scrolled}
         menuButtonRef={menuButtonRef}
       />
       <main

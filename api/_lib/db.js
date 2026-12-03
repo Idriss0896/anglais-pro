@@ -32,7 +32,7 @@ async function hardenDatabase() {
     FROM pg_class c
     JOIN pg_namespace n ON n.oid = c.relnamespace
     WHERE n.nspname = 'public'
-      AND c.relname IN ('users', 'sessions', 'progress', 'password_resets')
+      AND c.relname IN ('users', 'sessions', 'progress', 'password_resets', 'email_changes')
       AND c.relkind = 'r'
   `;
   if (!owner?.owns) {
@@ -44,9 +44,10 @@ async function hardenDatabase() {
   await sql`ALTER TABLE sessions ENABLE ROW LEVEL SECURITY`;
   await sql`ALTER TABLE progress ENABLE ROW LEVEL SECURITY`;
   await sql`ALTER TABLE password_resets ENABLE ROW LEVEL SECURITY`;
+  await sql`ALTER TABLE email_changes ENABLE ROW LEVEL SECURITY`;
 
   // Aucune politique permissive : hors propriétaire, tout accès est refusé.
-  await sql`REVOKE ALL ON TABLE users, sessions, progress, password_resets FROM PUBLIC`;
+  await sql`REVOKE ALL ON TABLE users, sessions, progress, password_resets, email_changes FROM PUBLIC`;
   await sql`REVOKE CREATE ON SCHEMA public FROM PUBLIC`;
   await sql`ALTER DEFAULT PRIVILEGES IN SCHEMA public REVOKE ALL ON TABLES FROM PUBLIC`;
 
@@ -57,14 +58,14 @@ async function hardenDatabase() {
     BEGIN
       FOREACH role_name IN ARRAY ARRAY['anon', 'authenticated', 'service_role'] LOOP
         IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname = role_name) THEN
-          EXECUTE format('REVOKE ALL ON TABLE public.users, public.sessions, public.progress, public.password_resets FROM %I', role_name);
+          EXECUTE format('REVOKE ALL ON TABLE public.users, public.sessions, public.progress, public.password_resets, public.email_changes FROM %I', role_name);
         END IF;
       END LOOP;
     END
     $$
   `;
 
-  console.log("[db] RLS actif sur users, sessions, progress et password_resets ; accès public révoqué.");
+  console.log("[db] RLS actif sur les tables applicatives ; accès public révoqué.");
 }
 
 /**
@@ -118,6 +119,17 @@ export function ensureSchema() {
         )
       `;
       await sql`ALTER TABLE password_resets ADD COLUMN IF NOT EXISTS kind text NOT NULL DEFAULT 'link'`;
+      // Changement d'email en attente : l'adresse n'est appliquée qu'après
+      // confirmation du code envoyé à la nouvelle boîte.
+      await sql`
+        CREATE TABLE IF NOT EXISTS email_changes (
+          user_id uuid PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
+          new_email text NOT NULL,
+          expires_at timestamptz NOT NULL,
+          created_at timestamptz NOT NULL DEFAULT now()
+        )
+      `;
+      await sql`CREATE INDEX IF NOT EXISTS email_changes_expiry_idx ON email_changes(expires_at)`;
       await sql`CREATE INDEX IF NOT EXISTS sessions_user_idx ON sessions(user_id)`;
       await sql`CREATE INDEX IF NOT EXISTS sessions_expiry_idx ON sessions(expires_at)`;
       await sql`CREATE INDEX IF NOT EXISTS password_resets_user_idx ON password_resets(user_id)`;
@@ -149,6 +161,9 @@ export function ensureSchema() {
             END IF;
             IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'password_resets_kind_allowed') THEN
               ALTER TABLE public.password_resets ADD CONSTRAINT password_resets_kind_allowed CHECK (kind IN ('link', 'code')) NOT VALID;
+            END IF;
+            IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'email_changes_new_email_lowercase') THEN
+              ALTER TABLE public.email_changes ADD CONSTRAINT email_changes_new_email_lowercase CHECK (new_email = lower(new_email)) NOT VALID;
             END IF;
           END
           $$

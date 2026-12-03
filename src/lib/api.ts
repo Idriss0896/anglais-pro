@@ -136,8 +136,15 @@ export function updateAccountRequest(payload: {
   email?: string;
   newPassword?: string;
 }) {
-  return request<{ user: User }>("/api/account", {
+  return request<{ user: User; pendingEmail: string | null }>("/api/account", {
     method: "PATCH",
+    body: JSON.stringify(payload),
+  });
+}
+
+export function verifyEmailChangeRequest(payload: { code: string }) {
+  return request<{ user: User }>("/api/auth/verify-email-change", {
+    method: "POST",
     body: JSON.stringify(payload),
   });
 }

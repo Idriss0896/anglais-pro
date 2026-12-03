@@ -1,5 +1,13 @@
 import { sql, ensureSchema } from "./_lib/db.js";
-import { getSessionUser, hashPassword, publicUser, verifyPassword } from "./_lib/auth.js";
+import {
+  createSession,
+  getSessionUser,
+  hashPassword,
+  publicUser,
+  verifyPassword,
+} from "./_lib/auth.js";
+import { publicOrigin } from "./_lib/mail.js";
+import { isOtpConfigured, sendEmailChangeCode } from "./_lib/otp.js";
 import {
   fail,
   isStrongPassword,
@@ -11,6 +19,8 @@ import {
   rateLimit,
   requireSameOrigin,
 } from "./_lib/http.js";
+
+const EMAIL_CODE_MINUTES = 10;
 
 export default async function handler(req, res) {
   if (req.method !== "PATCH" && req.method !== "POST") {
@@ -42,7 +52,7 @@ export default async function handler(req, res) {
     if (!currentPassword) {
       return fail(res, 400, "current_password_required", "Saisis ton mot de passe actuel.");
     }
-    if (!isValidEmail(nextEmail)) {
+    if (wantsEmail && !isValidEmail(nextEmail)) {
       return fail(res, 400, "invalid_email", "Cette adresse email n'est pas valide.");
     }
     if (wantsPassword && !isStrongPassword(nextPassword)) {
@@ -74,27 +84,75 @@ export default async function handler(req, res) {
       return fail(res, 400, "wrong_password", "Le mot de passe actuel est incorrect.");
     }
 
+    let pendingEmail = null;
+
     if (wantsEmail) {
+      if (!isOtpConfigured()) {
+        return fail(
+          res,
+          503,
+          "email_change_unavailable",
+          "La vérification d'adresse n'est pas disponible pour le moment. Réessaie plus tard.",
+        );
+      }
       const duplicate = await sql`
         SELECT id FROM users WHERE email = ${nextEmail} AND id <> ${sessionUser.id} LIMIT 1
       `;
       if (duplicate.length > 0) {
         return fail(res, 409, "email_taken", "Cette adresse email est déjà utilisée.");
       }
+
+      try {
+        await sendEmailChangeCode({ email: nextEmail, origin: publicOrigin(req) });
+      } catch (error) {
+        console.error("[account] envoi du code email impossible", error);
+        return fail(
+          res,
+          502,
+          "code_send_failed",
+          "Impossible d'envoyer le code pour le moment. Réessaie dans un instant.",
+        );
+      }
+
+      // Une seule demande en attente par compte : une ancienne adresse ne peut
+      // pas être confirmée après coup.
+      await sql`
+        INSERT INTO email_changes (user_id, new_email, expires_at)
+        VALUES (
+          ${sessionUser.id},
+          ${nextEmail},
+          ${new Date(Date.now() + EMAIL_CODE_MINUTES * 60 * 1000).toISOString()}
+        )
+        ON CONFLICT (user_id) DO UPDATE
+        SET new_email = EXCLUDED.new_email,
+            expires_at = EXCLUDED.expires_at,
+            created_at = now()
+      `;
+      pendingEmail = nextEmail;
     }
 
-    const nextHash = wantsPassword ? await hashPassword(nextPassword) : current.password_hash;
-    const updated = await sql`
-      UPDATE users
-      SET email = ${nextEmail},
-          password_hash = ${nextHash},
-          updated_at = now()
-      WHERE id = ${sessionUser.id}
-      RETURNING id, email, name, avatar, provider, created_at
-    `;
+    // L'adresse n'est jamais modifiée directement : elle attend la confirmation
+    // du code envoyé à la nouvelle boîte. Le mot de passe, lui, s'applique tout
+    // de suite et ferme les autres sessions.
+    let updated = current;
+    if (wantsPassword) {
+      const passwordHash = await hashPassword(nextPassword);
+      const changed = await sql`
+        UPDATE users
+        SET password_hash = ${passwordHash}, updated_at = now()
+        WHERE id = ${sessionUser.id}
+        RETURNING id, email, name, avatar, provider, created_at
+      `;
+      updated = changed[0];
+      await sql`DELETE FROM sessions WHERE user_id = ${sessionUser.id}`;
+      await createSession(req, res, sessionUser.id);
+    }
 
-    return json(res, 200, { user: publicUser(updated[0]) });
+    return json(res, 200, { user: publicUser(updated), pendingEmail });
   } catch (error) {
+    if (error?.status === 503) {
+      return fail(res, 503, "db_not_configured", "La base de données n'est pas encore configurée.");
+    }
     console.error("[account]", error);
     return fail(res, 500, "server_error", "Impossible de modifier les identifiants.");
   }

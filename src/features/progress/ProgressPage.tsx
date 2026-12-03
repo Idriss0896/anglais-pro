@@ -35,6 +35,7 @@ function WeeklyChart() {
   const days = lastNDays(7).map((day) => ({ ...day, xp: activity[day.key]?.xp ?? 0 }));
   const max = Math.max(dailyGoal, ...days.map((day) => day.xp), 1);
   const total = days.reduce((sum, day) => sum + day.xp, 0);
+  const hasActivity = total > 0;
 
   return (
     <section className="card p-5">
@@ -50,38 +51,59 @@ function WeeklyChart() {
         </div>
         <span className="text-[11px] font-extrabold text-ink">{total} XP</span>
       </div>
-      <div className="mt-5 flex h-28 items-end justify-between gap-2">
-        {days.map((day, index) => {
-          const height = Math.max(6, Math.round((day.xp / max) * 100));
-          return (
-            <div key={day.key} className="flex flex-1 flex-col items-center gap-1.5">
-              <div className="flex h-[90px] w-full items-end justify-center">
-                <div
+
+      {!hasActivity ? (
+        <div className="mt-4 flex items-center gap-3 rounded-2xl bg-surface-soft px-4 py-4 ring-1 ring-line">
+          <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-surface text-brand-strong ring-1 ring-line">
+            <Flame size={19} />
+          </span>
+          <div className="min-w-0 flex-1">
+            <p className="text-[12px] font-extrabold text-ink">Aucune activité cette semaine</p>
+            <p className="mt-0.5 text-[10.5px] font-medium leading-4 text-slate-500">
+              Termine une leçon pour faire démarrer ta série.
+            </p>
+          </div>
+          <Link
+            to="/learn"
+            className="inline-flex h-10 shrink-0 items-center gap-1 rounded-full bg-[#6d28d9] px-3.5 text-[11px] font-extrabold text-white shadow-[0_8px_18px_-10px_rgba(109,40,217,0.9)] transition-transform active:scale-[0.97]"
+          >
+            Commencer
+          </Link>
+        </div>
+      ) : (
+        <div className="mt-5 flex h-28 items-end justify-between gap-2">
+          {days.map((day, index) => {
+            const height = Math.max(6, Math.round((day.xp / max) * 100));
+            return (
+              <div key={day.key} className="flex flex-1 flex-col items-center gap-1.5">
+                <div className="flex h-[90px] w-full items-end justify-center">
+                  <div
+                    className={cn(
+                      "animate-bar w-full max-w-9 rounded-t-lg rounded-b-sm",
+                      day.xp >= dailyGoal
+                        ? "bg-emerald-400"
+                        : day.xp > 0
+                          ? "bg-brand-500"
+                          : "bg-slate-100",
+                      day.isToday && "ring-2 ring-brand-strong/20 ring-offset-1",
+                    )}
+                    style={{ height: `${height}%`, animationDelay: `${index * 50}ms` }}
+                    title={`${day.xp} XP`}
+                  />
+                </div>
+                <span
                   className={cn(
-                    "animate-bar w-full max-w-9 rounded-t-lg rounded-b-sm",
-                    day.xp >= dailyGoal
-                      ? "bg-emerald-400"
-                      : day.xp > 0
-                        ? "bg-brand-500"
-                        : "bg-slate-100",
-                    day.isToday && "ring-2 ring-brand-strong/20 ring-offset-1",
+                    "text-[9px] font-extrabold uppercase",
+                    day.isToday ? "text-brand-strong" : "text-slate-400",
                   )}
-                  style={{ height: `${height}%`, animationDelay: `${index * 50}ms` }}
-                  title={`${day.xp} XP`}
-                />
+                >
+                  {day.label}
+                </span>
               </div>
-              <span
-                className={cn(
-                  "text-[9px] font-extrabold uppercase",
-                  day.isToday ? "text-brand-strong" : "text-slate-400",
-                )}
-              >
-                {day.label}
-              </span>
-            </div>
-          );
-        })}
-      </div>
+            );
+          })}
+        </div>
+      )}
     </section>
   );
 }

@@ -8,6 +8,7 @@ type ButtonVariant =
   | "secondary"
   | "ghost"
   | "soft"
+  | "orange"
   | "success"
   | "dark"
   | "danger";
@@ -31,6 +32,8 @@ const variants: Record<ButtonVariant, string> = {
     "bg-surface text-ink ring-1 ring-slate-900/10 shadow-[inset_0_1px_0_rgba(255,255,255,0.95),0_6px_16px_-14px_rgba(23,22,43,0.45)] hover:bg-surface-soft",
   ghost: "text-slate-600 hover:bg-slate-900/[0.06] hover:text-ink",
   soft: "bg-brand-soft text-brand-strong ring-1 ring-brand-600/10 hover:bg-brand-100",
+  orange:
+    "bg-orange-soft text-orange-strong ring-1 ring-orange-strong/25 shadow-[inset_0_1px_0_rgba(255,255,255,0.55)] hover:bg-[#fbdcc2] dark:hover:bg-[#33210f]",
   success:
     "bg-emerald-700 text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.26),0_12px_26px_-14px_rgba(5,150,105,0.85)] hover:bg-emerald-800",
   dark: "bg-[#131a33] text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.16),0_12px_26px_-16px_rgba(23,22,43,0.85)] hover:bg-[#1d2542]",

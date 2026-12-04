@@ -720,6 +720,15 @@
       );
   }
 
+  /* iOS gère très mal background-attachment: fixed pendant le scroll : le
+     repaint du quadrillage peut faire scintiller le header et créer un flou
+     au niveau de la zone sûre. On garde le motif, simplement ancré à la page. */
+  @media (max-width: 1023.98px) {
+    .notebook-canvas {
+      background-attachment: scroll;
+    }
+  }
+
   .font-nav {
     font-feature-settings: "cv05" 1;
     letter-spacing: -0.006em;

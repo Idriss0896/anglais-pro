@@ -352,7 +352,7 @@ export function HomePage() {
             </ButtonLink>
             <ButtonLink
               to="/practice"
-              variant="secondary"
+              variant="soft"
               size="md"
               icon={Dumbbell}
               className="w-full whitespace-nowrap rounded-full sm:w-auto"
@@ -362,10 +362,10 @@ export function HomePage() {
             </ButtonLink>
             <ButtonLink
               to="/reglages"
-              variant="ghost"
+              variant="orange"
               size="md"
               icon={SlidersHorizontal}
-              className="w-full whitespace-nowrap rounded-full ring-1 ring-line hover:bg-surface-soft hover:text-ink sm:w-auto"
+              className="w-full whitespace-nowrap rounded-full sm:w-auto"
             >
               <span className="sm:hidden">Réglages</span>
               <span className="hidden sm:inline">Personnaliser</span>

@@ -71,7 +71,7 @@ const trainingNav: NavItem[] = [
   { to: "/practice", label: "Réviser", icon: Dumbbell, accent: "violet" },
   { to: "/exercices", label: "Exercices", icon: ListChecks, accent: "cyan" },
   { to: "/progress", label: "Progression", icon: BarChart3, accent: "rose" },
-  { to: "/reglages", label: "Réglages", icon: Settings, accent: "slate" },
+  { to: "/reglages", label: "Réglages", icon: Settings, accent: "orange" },
 ];
 
 const footerNav: { title: string; links: { label: string; to: string }[] }[] = [
@@ -606,19 +606,33 @@ function Sidebar({
   );
 }
 
-function useScrolled(threshold = 8) {
+function useScrolled() {
   const [scrolled, setScrolled] = useState(false);
 
   useEffect(() => {
-    const onScroll = () => setScrolled(window.scrollY > threshold);
-    // Mesure après le premier rendu pour ne pas forcer la mise en page.
-    const timer = window.setTimeout(onScroll, 0);
+    let frame = 0;
+
+    // Hystérésis : on compacte après 64 px, on redéploie seulement sous 12 px.
+    // Sans ce seuil, le changement de hauteur du header pouvait faire osciller
+    // le scroll et donner une impression de vibration sur iOS.
+    const evaluate = () => {
+      frame = 0;
+      const y = window.scrollY;
+      setScrolled((previous) => (previous ? y > 12 : y > 64));
+    };
+
+    const onScroll = () => {
+      if (frame) return;
+      frame = window.requestAnimationFrame(evaluate);
+    };
+
+    evaluate();
     window.addEventListener("scroll", onScroll, { passive: true });
     return () => {
-      window.clearTimeout(timer);
+      if (frame) window.cancelAnimationFrame(frame);
       window.removeEventListener("scroll", onScroll);
     };
-  }, [threshold]);
+  }, []);
 
   return scrolled;
 }
@@ -745,17 +759,17 @@ function MobileHeader({
   const streak = useProgressStore((state) => state.streak);
 
   return (
-    <header className={cn("safe-top-mobile sticky top-0 z-30 px-4 lg:hidden", scrolled ? "pt-2" : "pt-3")}>
+    <header className="safe-top-mobile sticky top-0 z-30 px-4 before:pointer-events-none before:absolute before:inset-x-0 before:top-0 before:h-[env(safe-area-inset-top)] before:bg-[#7428ff] before:content-[''] lg:hidden">
       <div
         className={cn(
-          "rounded-[24px] px-2.5 ring-1 ring-white/15 transition-all duration-300",
+          "rounded-[24px] px-2.5 ring-1 ring-white/15 transition-shadow duration-200",
           scrolled
             ? "py-1.5 shadow-[0_12px_28px_-20px_rgba(59,24,120,0.9)]"
             : "py-2 shadow-[0_18px_40px_-22px_rgba(59,24,120,0.9)]",
           SHELL,
         )}
       >
-        <div className={cn("flex items-center gap-2 transition-[height] duration-300", scrolled ? "h-10" : "h-12")}>
+        <div className={cn("flex items-center gap-2", scrolled ? "h-10" : "h-12")}>
           <button
             ref={menuButtonRef}
             type="button"
@@ -785,7 +799,7 @@ function MobileHeader({
           aria-hidden={scrolled}
           inert={scrolled}
           className={cn(
-            "grid transition-all duration-300",
+            "grid transition-opacity duration-200",
             scrolled ? "grid-rows-[0fr] opacity-0" : "grid-rows-[1fr] opacity-100",
           )}
         >
@@ -1120,7 +1134,7 @@ export function AppShell() {
         aria-hidden="true"
         onClick={() => setMobileOpen(false)}
         className={cn(
-          "fixed inset-0 z-40 bg-[#1e1060]/55 backdrop-blur-[3px] transition-opacity duration-300 ease-out lg:hidden",
+          "fixed inset-0 z-40 bg-[#1e1060]/55 transition-opacity duration-300 ease-out lg:hidden",
           mobileOpen ? "opacity-100" : "pointer-events-none opacity-0",
         )}
       />

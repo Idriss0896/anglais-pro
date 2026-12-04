@@ -1651,8 +1651,9 @@
 
 /* iOS 26+ applique un flou « Liquid Glass » sur le haut des web apps
    installées. WebKit l'annule quand une barre fixe, opaque et pleine largeur
-   couvre le bord supérieur. On peint donc une bande violette unie, exactement
-   de la couleur du header, au-dessus de la zone sûre. */
+   couvre le bord supérieur. On garde donc cette barre pour le moteur, mais on
+   la rend invisible (`background-clip: text`, aucun texte dedans) afin de ne
+   pas ajouter de bande violette visible au-dessus du header. */
 .ios-top-blur-shield {
   display: none;
 }
@@ -1664,6 +1665,10 @@
     inset: 0 0 auto 0;
     height: max(12px, env(safe-area-inset-top));
     background-color: #7428ff;
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+    -webkit-text-fill-color: transparent;
     z-index: 35;
     pointer-events: none;
   }

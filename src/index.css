@@ -1649,6 +1649,26 @@
   display: none;
 }
 
+/* iOS 26+ applique un flou « Liquid Glass » sur le haut des web apps
+   installées. WebKit l'annule quand une barre fixe, opaque et pleine largeur
+   couvre le bord supérieur. On peint donc une bande violette unie, exactement
+   de la couleur du header, au-dessus de la zone sûre. */
+.ios-top-blur-shield {
+  display: none;
+}
+
+@media (max-width: 1023.98px) {
+  .ios-top-blur-shield {
+    display: block;
+    position: fixed;
+    inset: 0 0 auto 0;
+    height: max(11px, env(safe-area-inset-top));
+    background-color: #7428ff;
+    z-index: 35;
+    pointer-events: none;
+  }
+}
+
 @media (max-width: 1023.98px) {
   .safe-top-mobile {
     padding-top: max(0.75rem, env(safe-area-inset-top));

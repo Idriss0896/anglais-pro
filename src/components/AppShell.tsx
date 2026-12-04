@@ -1146,7 +1146,14 @@ export function AppShell() {
   }, []);
 
   return (
-    <div className="min-h-dvh overflow-x-clip">
+    <>
+      {/* iOS 26+ (Liquid Glass) floute le haut des web apps installées. WebKit
+          retire cet effet dès qu'une barre fixe opaque, pleine largeur, couvre
+          le bord supérieur. Cette bande est donc un vrai élément fixe (et non
+          un pseudo-élément) avec une couleur unie, alignée sur le header. */}
+      <div aria-hidden="true" className="ios-top-blur-shield" />
+
+      <div className="min-h-dvh overflow-x-clip">
       <ScrollToTop />
 
       <div
@@ -1193,7 +1200,8 @@ export function AppShell() {
       </main>
       <SiteFooter collapsed={collapsed} />
       <OfflineBanner />
-    </div>
+      </div>
+    </>
   );
 }
 

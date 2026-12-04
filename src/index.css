@@ -1662,7 +1662,7 @@
     display: block;
     position: fixed;
     inset: 0 0 auto 0;
-    height: max(11px, env(safe-area-inset-top));
+    height: max(12px, env(safe-area-inset-top));
     background-color: #7428ff;
     z-index: 35;
     pointer-events: none;

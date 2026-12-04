@@ -759,12 +759,8 @@ function MobileHeader({
   const streak = useProgressStore((state) => state.streak);
 
   return (
-    <>
-      {/* Réserve en flux la hauteur du header déplié. Le header lui-même reste
-          fixed : sa compaction ne modifie donc jamais le layout ni le scroll,
-          ce qui supprime les tremblements sur iOS. */}
-      <div aria-hidden="true" className="mobile-header-spacer" />
-      <header className="safe-top-mobile fixed inset-x-0 top-0 z-30 px-4 before:pointer-events-none before:absolute before:inset-x-0 before:top-0 before:h-[env(safe-area-inset-top)] before:bg-[#7428ff] before:content-[''] lg:hidden">
+    <div className="mobile-header-spacer sticky top-0 z-30 lg:hidden">
+      <header className="safe-top-mobile absolute inset-x-0 top-0 px-4 before:pointer-events-none before:absolute before:inset-x-0 before:top-0 before:h-[env(safe-area-inset-top)] before:bg-[#7428ff] before:content-['']">
       <div
         className={cn(
           "rounded-[24px] px-2.5 ring-1 ring-white/15 transition-[padding,box-shadow] duration-300 ease-out",
@@ -851,7 +847,7 @@ function MobileHeader({
         </div>
       </div>
       </header>
-    </>
+    </div>
   );
 }
 

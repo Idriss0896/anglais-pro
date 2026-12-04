@@ -1655,8 +1655,8 @@
   }
 
   /* Hauteur exacte du header déplié : padding sûr + carte (16 + 48 + 44).
-     Cette réserve ne change jamais : le header fixed peut se compacter sans
-     déplacer le contenu, donc sans vibration au scroll. */
+     Le conteneur sticky garde cette hauteur en flux ; le header absolu peut se
+     compacter sans déplacer le contenu, donc sans vibration au scroll. */
   .mobile-header-spacer {
     display: block;
     height: calc(max(0.75rem, env(safe-area-inset-top)) + 108px);

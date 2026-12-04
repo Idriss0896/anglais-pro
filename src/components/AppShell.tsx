@@ -26,6 +26,7 @@ import {
   X,
 } from "@/lib/icons";
 import { useAuth } from "@/auth/AuthProvider";
+import { BackButton } from "./BackButton";
 import { GuestBanner } from "./GuestBanner";
 import { HeaderStat } from "./HeaderStat";
 import { Logo } from "./Logo";
@@ -637,7 +638,7 @@ function useScrolled() {
   return scrolled;
 }
 
-function DesktopTopBar({ scrolled }: { scrolled: boolean }) {
+function DesktopTopBar({ scrolled, showBack }: { scrolled: boolean; showBack: boolean }) {
   const xp = useProgressStore((state) => state.xp);
   const streak = useProgressStore((state) => state.streak);
   const lessons = useProgressStore((state) => state.lessons);
@@ -656,8 +657,10 @@ function DesktopTopBar({ scrolled }: { scrolled: boolean }) {
               : "shadow-[0_22px_48px_-28px_rgba(59,24,120,0.9)]",
           )}
         >
+          {showBack && <BackButton showLabel className="mr-0.5" />}
+
           {/* Recherche intégrée : on tape directement, les résultats s'affichent dessous. */}
-          <QuickSearch className="w-full max-w-[320px]" />
+          <QuickSearch className={cn("w-full", showBack ? "max-w-[280px]" : "max-w-[320px]")} />
 
           <div className="ml-auto flex items-center gap-1.5">
             <HeaderStat
@@ -748,11 +751,13 @@ function MobileHeader({
   onOpenMenu,
   open,
   scrolled,
+  showBack,
   menuButtonRef,
 }: {
   onOpenMenu: () => void;
   open: boolean;
   scrolled: boolean;
+  showBack: boolean;
   menuButtonRef: RefObject<HTMLButtonElement | null>;
 }) {
   const xp = useProgressStore((state) => state.xp);
@@ -798,6 +803,8 @@ function MobileHeader({
               />
             </svg>
           </button>
+
+          {showBack && <BackButton />}
 
           <Logo to="/accueil" onDark variant="mobile" className="min-w-0" />
 
@@ -1162,6 +1169,7 @@ export function AppShell() {
         onOpenMenu={() => setMobileOpen(true)}
         open={mobileOpen}
         scrolled={scrolled}
+        showBack={pathname !== "/accueil"}
         menuButtonRef={menuButtonRef}
       />
       <main
@@ -1172,7 +1180,7 @@ export function AppShell() {
             : "notebook-canvas--expanded lg:pl-[272px]",
         )}
       >
-        <DesktopTopBar scrolled={scrolled} />
+        <DesktopTopBar scrolled={scrolled} showBack={pathname !== "/accueil"} />
         <div
           key={pathname}
           className="route-stage animate-page-in mx-auto w-full max-w-6xl px-4 pb-10 pt-5 sm:px-6 lg:px-9 lg:pb-12 lg:pt-6"

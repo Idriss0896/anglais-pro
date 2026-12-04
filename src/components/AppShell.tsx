@@ -759,17 +759,22 @@ function MobileHeader({
   const streak = useProgressStore((state) => state.streak);
 
   return (
-    <header className="safe-top-mobile sticky top-0 z-30 px-4 before:pointer-events-none before:absolute before:inset-x-0 before:top-0 before:h-[env(safe-area-inset-top)] before:bg-[#7428ff] before:content-[''] lg:hidden">
+    <>
+      {/* Réserve en flux la hauteur du header déplié. Le header lui-même reste
+          fixed : sa compaction ne modifie donc jamais le layout ni le scroll,
+          ce qui supprime les tremblements sur iOS. */}
+      <div aria-hidden="true" className="mobile-header-spacer" />
+      <header className="safe-top-mobile fixed inset-x-0 top-0 z-30 px-4 before:pointer-events-none before:absolute before:inset-x-0 before:top-0 before:h-[env(safe-area-inset-top)] before:bg-[#7428ff] before:content-[''] lg:hidden">
       <div
         className={cn(
-          "rounded-[24px] px-2.5 ring-1 ring-white/15 transition-shadow duration-200",
+          "rounded-[24px] px-2.5 ring-1 ring-white/15 transition-[padding,box-shadow] duration-300 ease-out",
           scrolled
             ? "py-1.5 shadow-[0_12px_28px_-20px_rgba(59,24,120,0.9)]"
             : "py-2 shadow-[0_18px_40px_-22px_rgba(59,24,120,0.9)]",
           SHELL,
         )}
       >
-        <div className={cn("flex items-center gap-2", scrolled ? "h-10" : "h-12")}>
+        <div className={cn("flex items-center gap-2 transition-[height] duration-300 ease-out", scrolled ? "h-10" : "h-12")}>
           <button
             ref={menuButtonRef}
             type="button"
@@ -780,12 +785,22 @@ function MobileHeader({
             aria-expanded={open}
             className="menu-trigger grid h-11 w-11 shrink-0 place-items-center rounded-full bg-white text-brand-700 ring-1 ring-white/60"
           >
-            <span className="menu-bars" aria-hidden="true">
-              <span />
-              <span />
-              <span />
-            </span>
-            <span className="menu-trigger__dot" aria-hidden="true" />
+            <svg
+              className="menu-glyph"
+              viewBox="0 0 24 24"
+              width="21"
+              height="21"
+              aria-hidden="true"
+              fill="none"
+            >
+              <rect x="3" y="3" width="7.4" height="7.4" rx="2.4" fill="currentColor" />
+              <rect x="13.6" y="3" width="7.4" height="7.4" rx="2.4" fill="currentColor" opacity="0.55" />
+              <rect x="3" y="13.6" width="7.4" height="7.4" rx="2.4" fill="currentColor" opacity="0.55" />
+              <path
+                d="M17.3 12.9l1.12 2.38 2.38 1.12-2.38 1.12-1.12 2.38-1.12-2.38-2.38-1.12 2.38-1.12z"
+                fill="currentColor"
+              />
+            </svg>
           </button>
 
           <Logo to="/accueil" onDark variant="mobile" className="min-w-0" />
@@ -799,12 +814,12 @@ function MobileHeader({
           aria-hidden={scrolled}
           inert={scrolled}
           className={cn(
-            "grid transition-opacity duration-200",
+            "grid transition-[grid-template-rows,opacity] duration-300 ease-out",
             scrolled ? "grid-rows-[0fr] opacity-0" : "grid-rows-[1fr] opacity-100",
           )}
         >
           <div className="overflow-hidden">
-            <div className="flex items-center gap-1.5 pb-1 pt-1.5">
+            <div className="flex h-11 items-center gap-1.5">
               <QuickSearch variant="mobile" className="min-w-0 flex-1" />
 
               <HeaderStat
@@ -835,7 +850,8 @@ function MobileHeader({
           </div>
         </div>
       </div>
-    </header>
+      </header>
+    </>
   );
 }
 

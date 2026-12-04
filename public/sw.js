@@ -1,6 +1,6 @@
 // Incrémente ce nom à chaque évolution majeure pour éviter de servir un
 // ancien bundle CSS/JS aux utilisateurs déjà installés.
-const CACHE_VERSION = "anglo-club-v11";
+const CACHE_VERSION = "anglo-club-v12";
 const SHELL_CACHE = `${CACHE_VERSION}-shell`;
 const ASSET_CACHE = `${CACHE_VERSION}-assets`;
 
